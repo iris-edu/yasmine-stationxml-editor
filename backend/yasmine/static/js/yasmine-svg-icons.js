@@ -1,14 +1,10 @@
 /**
  * 2026-09-25, version 4.3.3-beta: ASGSR, Alexey Emanov
  * Inserts SVG into the interface.
- * Brand slots (header, splash, about) become inline copies of their img src SVGs.
  * Font Awesome glyphs become inline SVG paths from the bundled webfont.
  */
 (function (window, document) {
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var logoDocs = {};
-  var logoLoading = {};
-  var logoWait = {};
   var glyphs = null;
   var glyphLoading = false;
   var classIcons = null;
@@ -27,7 +23,6 @@
     }
     return sheets.length + ':' + total;
   }
-  var seq = 0;
   var scheduled = false;
 
   function injectStyle() {
@@ -51,18 +46,12 @@
          text line via line-height. Inline SVG must be flex-centered the same way. */
       '.x-tree-elbow-img.yasmine-fa-svg-host,.x-tree-icon.yasmine-fa-svg-host{display:inline-flex;align-items:center;justify-content:center;vertical-align:top;box-sizing:border-box;}',
       '.x-tree-elbow-img.yasmine-fa-svg-host>.yasmine-fa-svg,.x-tree-icon.yasmine-fa-svg-host>.yasmine-fa-svg{flex:0 0 auto;}',
-      '.yasmine-header-logo,.yasmine-about-logo,.yasmine-splash-logo{overflow:hidden;display:block;flex:0 0 auto;box-sizing:border-box;}',
-      '.yasmine-header-logo{display:block;width:42px;height:42px;border-radius:10px;flex:0 0 auto;box-shadow:0 0 0 1px rgba(255,255,255,0.24),0 4px 12px rgba(4,25,43,0.3);}',
-      '.yasmine-vp-xs .yasmine-header-logo,.yasmine-vp-sm .yasmine-header-logo,.yasmine-vp-md .yasmine-header-logo,.yasmine-vp-lg .yasmine-header-logo,.yasmine-compact-height .yasmine-header-logo{width:36px;height:36px;border-radius:8px;}',
-      '.yasmine-splash-logo{width:96px;height:96px;border-radius:22px;}',
       '.x-panel-header-navigation,.x-panel-header-navigation-vertical,.x-panel-header-navigation-horizontal{background-color:#123b5d !important;background-image:none !important;}',
       '.x-panel-header-title-navigation{color:#fff;font-size:20px;font-weight:650;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:24px;margin:6px 12px;background:transparent !important;}',
       '.yasmine-vp-xl .x-panel-header-title-navigation,.yasmine-vp-xxl .x-panel-header-title-navigation,.yasmine-vp-uw .x-panel-header-title-navigation{left:12px !important;}',
       '.yasmine-header-text{line-height:1.15;letter-spacing:0.1px;font-weight:650;color:#fff;}',
       '.yasmine-header-version{font-size:10px;margin-top:2px;padding-left:1px;color:#c9d9e3;font-weight:500;letter-spacing:0.2px;opacity:1;}',
       '.yasmine-header-brand{display:flex;align-items:center;gap:10px;margin:0;padding:0;background:transparent;}',
-      '.yasmine-vp-xs .yasmine-header-text,.yasmine-vp-sm .yasmine-header-text,.yasmine-vp-md .yasmine-header-text,.yasmine-vp-lg .yasmine-header-text,.yasmine-compact-height .yasmine-header-text{display:none !important;}',
-      '.yasmine-vp-xs .x-panel-header-title-navigation,.yasmine-vp-sm .x-panel-header-title-navigation,.yasmine-vp-md .x-panel-header-title-navigation,.yasmine-vp-lg .x-panel-header-title-navigation,.yasmine-compact-height .x-panel-header-title-navigation{width:auto !important;min-width:0 !important;max-width:48px !important;flex:0 0 auto !important;margin:0 !important;}',
       '.yasmine-vp-md .x-panel-header-navigation,.yasmine-vp-lg .x-panel-header-navigation{padding:2px 4px !important;}',
       '.yasmine-vp-xs .yasmine-header-brand,.yasmine-vp-sm .yasmine-header-brand,.yasmine-vp-md .yasmine-header-brand,.yasmine-vp-lg .yasmine-header-brand,.yasmine-compact-height .yasmine-header-brand{gap:0 !important;height:100%;align-items:center !important;}'
     ].join('');
@@ -469,131 +458,15 @@
     el.classList.toggle('yasmine-fa-from-after', !!(icon && icon.pseudo === 'after'));
   }
 
-  function isLogoImage(el) {
-    return el && el.tagName === 'IMG' &&
-      /(yasmine-header-logo|yasmine-about-logo|yasmine-splash-logo)/.test(el.className || '') &&
-      (el.getAttribute('src') || '').indexOf('.svg') !== -1;
-  }
-
-  function prefixLogo(svg, prefix) {
-    var nodes = [svg].concat(Array.prototype.slice.call(svg.querySelectorAll('*')));
-    var i;
-    for (i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      if (node.id) {
-        node.id = prefix + node.id;
-      }
-      var labelled = node.getAttribute('aria-labelledby');
-      if (labelled) {
-        node.setAttribute('aria-labelledby', labelled.split(/\s+/).map(function (id) {
-          return prefix + id;
-        }).join(' '));
-      }
-      var attrs = ['fill', 'stroke', 'filter', 'clip-path', 'mask'];
-      var a;
-      for (a = 0; a < attrs.length; a++) {
-        var value = node.getAttribute(attrs[a]);
-        if (value && value.indexOf('url(#') !== -1) {
-          node.setAttribute(attrs[a], value.replace(/url\(#/g, 'url(#' + prefix));
-        }
-      }
-    }
-    return svg;
-  }
-
-  function logoKey(img) {
-    return (img.getAttribute('src') || '').split('?')[0];
-  }
-
-  function applyLogo(img, doc) {
-    if (!img.parentNode || !doc) {
-      return;
-    }
-    var svg = prefixLogo(doc.documentElement.cloneNode(true), 'ym' + (++seq) + '-');
-    svg.setAttribute('class', img.className);
-    svg.setAttribute('data-src', img.getAttribute('src') || '');
-    var box = img.getBoundingClientRect();
-    if (box.width > 0 && box.height > 0) {
-      svg.setAttribute('width', String(Math.round(box.width)));
-      svg.setAttribute('height', String(Math.round(box.height)));
-    }
-    if (!svg.getAttribute('role')) {
-      svg.setAttribute('role', 'img');
-    }
-    var alt = img.getAttribute('alt');
-    if (alt) {
-      svg.setAttribute('aria-label', alt);
-    }
-    img.parentNode.replaceChild(svg, img);
-  }
-
-  function inlineLogo(img) {
-    if (!isLogoImage(img) || img.getAttribute('data-svg-pending')) {
-      return;
-    }
-    var url = logoKey(img);
-    if (!url) {
-      return;
-    }
-    if (logoDocs[url]) {
-      applyLogo(img, logoDocs[url]);
-      return;
-    }
-    img.setAttribute('data-svg-pending', '1');
-    if (!logoWait[url]) {
-      logoWait[url] = [];
-    }
-    logoWait[url].push(img);
-    if (logoLoading[url]) {
-      return;
-    }
-    logoLoading[url] = true;
-    fetch(url).then(function (response) {
-      if (!response.ok) {
-        throw new Error('logo svg ' + response.status);
-      }
-      return response.text();
-    }).then(function (text) {
-      var parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
-      if (!parsed.documentElement || parsed.documentElement.tagName.toLowerCase() !== 'svg') {
-        throw new Error('logo svg parse');
-      }
-      logoDocs[url] = parsed;
-      logoLoading[url] = false;
-      var pending = (logoWait[url] || []).splice(0);
-      var i;
-      for (i = 0; i < pending.length; i++) {
-        pending[i].removeAttribute('data-svg-pending');
-        applyLogo(pending[i], parsed);
-      }
-    }).catch(function () {
-      logoLoading[url] = false;
-      var pending = (logoWait[url] || []).splice(0);
-      var i;
-      for (i = 0; i < pending.length; i++) {
-        pending[i].removeAttribute('data-svg-pending');
-      }
-    });
-  }
-
   function scan(root) {
     if (!root || root.nodeType !== 1) {
       return;
     }
-    if (isLogoImage(root)) {
-      inlineLogo(root);
-    } else {
-      syncIcon(root);
-    }
+    syncIcon(root);
     var nodes = root.getElementsByTagName('*');
     var i;
     for (i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      if (isLogoImage(node)) {
-        inlineLogo(node);
-      } else {
-        syncIcon(node);
-      }
+      syncIcon(nodes[i]);
     }
   }
 
@@ -615,15 +488,11 @@
     for (i = 0; i < records.length; i++) {
       var record = records[i];
       if (record.type === 'attributes' && record.target && record.target.nodeType === 1) {
-        if (isLogoImage(record.target)) {
-          inlineLogo(record.target);
-        } else {
-          syncIcon(record.target);
-          // Parent class changes (e.g. x-grid-tree-node-expanded) must
-          // refresh context-dependent icons such as tree expanders.
-          if (record.attributeName === 'class') {
-            syncDescendantIcons(record.target);
-          }
+        syncIcon(record.target);
+        // Parent class changes (e.g. x-grid-tree-node-expanded) must
+        // refresh context-dependent icons such as tree expanders.
+        if (record.attributeName === 'class') {
+          syncDescendantIcons(record.target);
         }
         continue;
       }

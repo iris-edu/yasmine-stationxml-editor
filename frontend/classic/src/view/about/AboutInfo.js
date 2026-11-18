@@ -42,7 +42,6 @@ Ext.define('yasmine.view.about.AboutInfo', {
   scrollable: true,
   bind: {
     html: `<div class="yasmine-about-content"><div class="yasmine-about-brand">
-      <img class="yasmine-about-logo" src="{logoUrl}" alt="">
       <div class="yasmine-about-wordmark">
         <div class="yasmine-about-name">Yasmine</div>
         <div class="yasmine-about-tagline">StationXML Editor</div>

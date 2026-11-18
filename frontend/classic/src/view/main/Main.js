@@ -55,7 +55,7 @@ Ext.define('yasmine.view.main.Main', {
     },
     title: {
       bind: {
-        html: '<div class="yasmine-header-brand"><img class="yasmine-header-logo" src="{logoIconUrl}" alt="Yasmine"><div class="yasmine-header-text"><div>{name}</div><div class="yasmine-header-version">{releaseVersion}</div></div></div>'
+        html: '<div class="yasmine-header-brand"><div class="yasmine-header-text"><div>{name}</div><div class="yasmine-header-version">{releaseVersion}</div></div></div>'
       },
       flex: 0
     }

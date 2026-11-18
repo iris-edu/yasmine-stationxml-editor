@@ -269,8 +269,8 @@ def _check_band_and_instrument(issues, path, channel, response, sample_rate):
     if expected and code[0] != expected:
         _warn(
             issues, 'codes', 'strict.codes.band', path,
-            "Channel band '%s' does not match sample rate %.6g Hz (expected %s)" % (
-                code[0], sample_rate, expected,
+            "Channel band '%s' does not match: %s" % (
+                code[0], _band_mismatch_detail(sample_rate, period, expected),
             ),
         )
     letter = code[1]
@@ -1254,44 +1254,165 @@ def _channel_sample_rate(channel, response):
     return rate
 
 
+def _band_mismatch_detail(sample_rate, period, expected):
+    if period is None:
+        return 'sample rate %.6g Hz (expected %s)' % (sample_rate, expected)
+    if math.isinf(period):
+        return (
+            'the response stays within 3 dB at long periods, so the channel is broadband '
+            '(expected %s at %.6g Hz)'
+        ) % (expected, sample_rate)
+    kind = 'broadband' if period >= 10.0 else 'short-period'
+    return (
+        'the response is within 3 dB down to %.4g s (%.4g Hz), so the channel is %s '
+        '(expected %s at %.6g Hz)'
+    ) % (period, 1.0 / period, kind, expected, sample_rate)
+
+
 def _seed_corner_period(response, units=None):
-    """SEED Appendix A corner period in seconds, or None for broadband.
+    """Corner period in seconds from the analog response, for any sensor.
 
-    Pole magnitudes estimate the natural period of a velocity or displacement
-    seismometer. Accelerometers that are flat to acceleration have no such
-    low-frequency corner; their analog poles are high-frequency bandwidth and
-    must not be treated as short-period.
+    The corner is the longest period at which the response is still within
+    3 dB of the flat passband. The passband level is the highest amplitude
+    from long periods up to the sensitivity frequency. 10 s or longer is
+    broadband. A shorter corner, such as 0.2 Hz, is short-period. ``math.inf``
+    means the response never falls by 3 dB at long periods. ``None`` means
+    there is no analog shape, and the band check keeps the long-period column.
     """
-    if units is None:
-        units = _response_input_units(response)
-    if _motion_from_units(units) == 'acceleration':
+    del units
+    if response is None:
         return None
-    return _corner_period_seconds(response)
+    return _band_period(_corner_period_3db(response))
 
 
-def _corner_period_seconds(response):
+def _band_period(period):
+    """Period for the 10 s split.
+
+    A high-frequency pole moves the measured 3 dB point of a 0.1 Hz corner
+    to about 0.1002 Hz. Three significant figures keep that corner at 10 s.
+    """
+    if period is None or math.isinf(period) or period <= 0:
+        return period
+    frequency = float('%.3g' % (1.0 / period))
+    if frequency <= 0:
+        return period
+    return 1.0 / frequency
+
+
+_WITHIN_3_DB = 10 ** (-3.0 / 20.0)
+_CORNER_F_MIN_HZ = 1e-4
+
+
+def _grid_frequencies(low_hz, high_hz):
+    decades = math.log10(high_hz / low_hz)
+    steps = int(decades * 48) + 2
+    return [
+        low_hz * 10 ** (decades * index / float(steps))
+        for index in range(0, steps + 1)
+    ]
+
+
+def _passband_log_level(response, reference_hz):
+    """Highest analog level up to the sensitivity frequency.
+
+    That frequency can already sit on a high-frequency shoulder. The flat
+    passband is the maximum on this span.
+    """
+    peak = None
+    for frequency in _grid_frequencies(_CORNER_F_MIN_HZ, reference_hz):
+        level = _analog_log_amplitude(response, frequency)
+        if level is None:
+            return None
+        if peak is None or level > peak:
+            peak = level
+    return peak
+
+
+def _corner_period_3db(response):
+    reference_hz = _passband_frequency(response)
+    if reference_hz is None or reference_hz <= _CORNER_F_MIN_HZ:
+        return None
+    peak = _passband_log_level(response, reference_hz)
+    if peak is None:
+        return None
+    threshold = peak + math.log(_WITHIN_3_DB)
+    floor = _analog_log_amplitude(response, _CORNER_F_MIN_HZ)
+    if floor is None:
+        return None
+    if floor >= threshold:
+        return float('inf')
+    previous = _CORNER_F_MIN_HZ
+    for frequency in _grid_frequencies(_CORNER_F_MIN_HZ, reference_hz)[1:]:
+        level = _analog_log_amplitude(response, frequency)
+        if level is None:
+            return None
+        if level >= threshold:
+            low = previous
+            high = frequency
+            for _ in range(50):
+                mid = math.sqrt(low * high)
+                mid_level = _analog_log_amplitude(response, mid)
+                if mid_level is None:
+                    return None
+                if mid_level >= threshold:
+                    high = mid
+                else:
+                    low = mid
+            if high <= 0:
+                return None
+            return 1.0 / high
+        previous = frequency
+    return None
+
+
+def _passband_frequency(response):
+    sensitivity = getattr(response, 'instrument_sensitivity', None)
+    frequency = _float(getattr(sensitivity, 'frequency', None)) if sensitivity is not None else None
+    if frequency is not None and frequency > 0:
+        return frequency
     for stage in list(getattr(response, 'response_stages', None) or []):
         poles = list(getattr(stage, 'poles', None) or [])
-        if not poles:
-            continue
-        kind = str(getattr(stage, 'pz_transfer_function_type', '') or '').upper()
-        if 'DIGITAL' in kind:
-            continue
-        frequencies = []
-        for pole in poles:
-            real, imag = _re_im(pole)
-            magnitude = math.hypot(real, imag)
-            if magnitude < 1e-12:
-                continue
-            if 'RADIAN' in kind:
-                frequency = magnitude / (2.0 * math.pi)
-            else:
-                frequency = magnitude
-            if frequency > 0:
-                frequencies.append(frequency)
-        if frequencies:
-            return 1.0 / min(frequencies)
+        zeros = list(getattr(stage, 'zeros', None) or [])
+        frequency = _float(getattr(stage, 'normalization_frequency', None))
+        if frequency is not None and frequency > 0 and (poles or zeros):
+            return frequency
     return None
+
+
+def _analog_log_amplitude(response, frequency):
+    """Log amplitude of Laplace stages. Digital stages are flat at this corner."""
+    if response is None or frequency <= 0:
+        return None
+    total = 0.0
+    found = False
+    for stage in list(getattr(response, 'response_stages', None) or []):
+        kind = str(getattr(stage, 'pz_transfer_function_type', '') or '').upper()
+        if 'DIGITAL' in kind or not hasattr(stage, 'pz_transfer_function_type'):
+            continue
+        poles = list(getattr(stage, 'poles', None) or [])
+        zeros = list(getattr(stage, 'zeros', None) or [])
+        if not poles and not zeros:
+            continue
+        if 'HERTZ' in kind and 'RADIAN' not in kind:
+            variable = 1j * frequency
+        else:
+            variable = 2j * math.pi * frequency
+        factor = _float(getattr(stage, 'normalization_factor', None))
+        if factor is None:
+            factor = 1.0
+        if factor == 0.0:
+            return None
+        log_amp = math.log(abs(factor))
+        for zero in zeros:
+            log_amp += math.log(abs(variable - _complex(zero)))
+        for pole in poles:
+            distance = abs(variable - _complex(pole))
+            if distance == 0.0:
+                return None
+            log_amp -= math.log(distance)
+        total += log_amp
+        found = True
+    return total if found else None
 
 
 def _response_input_units(response):

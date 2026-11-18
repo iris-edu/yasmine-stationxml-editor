@@ -43,15 +43,6 @@ yasmine.Globals.LocationColorScale = (function () {
     return assigned[id];
   };
 }());
-yasmine.Globals.logoUrl = function (file) {
-  file = file || 'logo-mark.svg';
-  try {
-    if (Ext.manifest && typeof Ext.manifest === 'object' && Ext.manifest.resources) {
-      return Ext.getResourcePath('images/' + file, 'shared');
-    }
-  } catch (e) {}
-  return 'resources/images/' + file;
-};
 
 Ext.util.JSON.encodeDate = function (o) {
   return '"' + Ext.Date.format(o, yasmine.Globals.DateReadFormat) + '"'

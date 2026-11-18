@@ -118,16 +118,6 @@ html.x-viewport {
   padding: max(2px, env(safe-area-inset-top, 0px)) 4px 2px max(4px, env(safe-area-inset-left, 0px)) !important;
 }
 
-.yasmine-vp-xs .yasmine-header-logo,
-.yasmine-vp-sm .yasmine-header-logo,
-.yasmine-vp-md .yasmine-header-logo,
-.yasmine-vp-lg .yasmine-header-logo,
-.yasmine-compact-height .yasmine-header-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-}
-
 .yasmine-fa-svg-host.yasmine-fa-from-before::before {
   content: none !important;
 }
@@ -167,18 +157,6 @@ a.yasmine-fa-svg-host {
   flex: 0 0 auto;
 }
 
-.yasmine-header-logo,
-.yasmine-about-logo,
-.yasmine-splash-logo {
-  overflow: hidden;
-}
-
-.yasmine-header-logo {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.24),
-    0 4px 12px rgba(4, 25, 43, 0.3);
-}
-
 .x-panel-header-navigation,
 .x-panel-header-navigation-vertical,
 .x-panel-header-navigation-horizontal {
@@ -195,25 +173,6 @@ a.yasmine-fa-svg-host {
 .yasmine-vp-xxl .x-panel-header-title-navigation,
 .yasmine-vp-uw .x-panel-header-title-navigation {
   left: 12px !important;
-}
-
-.yasmine-vp-xs .yasmine-header-text,
-.yasmine-vp-sm .yasmine-header-text,
-.yasmine-vp-md .yasmine-header-text,
-.yasmine-vp-lg .yasmine-header-text,
-.yasmine-compact-height .yasmine-header-text {
-  display: none !important;
-}
-
-.yasmine-vp-xs .x-panel-header-title-navigation,
-.yasmine-vp-sm .x-panel-header-title-navigation,
-.yasmine-vp-md .x-panel-header-title-navigation,
-.yasmine-vp-lg .x-panel-header-title-navigation,
-.yasmine-compact-height .x-panel-header-title-navigation {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: 48px !important;
-  flex: 0 0 auto !important;
 }
 
 .yasmine-vp-xs .x-panel-header-title-navigation > .x-title-text-navigation,
@@ -244,16 +203,6 @@ a.yasmine-fa-svg-host {
   background: linear-gradient(135deg, $yasmine-primary-soft 0%, #f8fbfd 100%);
   border: 1px solid $yasmine-border;
   border-radius: $yasmine-radius-lg;
-}
-
-.yasmine-about-logo {
-  display: block;
-  width: 120px;
-  height: 120px;
-  border-radius: 26px;
-  box-shadow:
-    0 0 0 1px rgba(18, 59, 93, 0.08),
-    0 12px 28px rgba(18, 59, 93, 0.16);
 }
 
 .yasmine-about-name {
@@ -309,13 +258,6 @@ a.yasmine-fa-svg-host {
   text-align: center;
   gap: 12px;
   padding: 14px;
-}
-
-.yasmine-vp-xs .yasmine-about-logo,
-.yasmine-vp-sm .yasmine-about-logo {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
 }
 
 .yasmine-vp-xs .yasmine-about-name,

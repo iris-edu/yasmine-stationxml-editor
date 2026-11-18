@@ -13,64 +13,37 @@ class ViewportGuiTest(SeletiounTestMixin):
 
     SIZES = ((320, 640), (375, 812), (768, 1024), (1440, 900), (1920, 1080))
 
-    def test_brand_mark_is_loaded_and_contained_at_breakpoints(self):
-        for width, height in self.SIZES:
-            self.resize_viewport(width, height)
-            self.open_page('#xmls')
-            self.wait_js(
-                "(function(){var n=document.querySelector('.yasmine-header-logo');"
-                "return !!(n && n.tagName && n.tagName.toLowerCase()==='svg' && n.querySelector('path'));})()",
-                'header mark should be inline svg at %sx%s' % (width, height),
-            )
-            brand = self.driver.execute_script("""
-                var image = document.querySelector('.yasmine-header-logo');
-                var header = document.querySelector('.x-panel-header-navigation');
-                if (!image || !header) { return {missing: true}; }
-                var imageBox = image.getBoundingClientRect();
-                var headerBox = header.getBoundingClientRect();
-                var inline = image.tagName && image.tagName.toLowerCase() === 'svg';
-                return {
-                    missing: false,
-                    loaded: inline ? !!image.querySelector('path') : (image.complete && image.naturalWidth > 0),
-                    source: image.getAttribute('data-src') || image.getAttribute('src') || '',
-                    inline: inline,
-                    width: imageBox.width,
-                    height: imageBox.height,
-                    contained: imageBox.left >= headerBox.left - 1 &&
-                        imageBox.top >= headerBox.top - 1 &&
-                        imageBox.right <= headerBox.right + 1 &&
-                        imageBox.bottom <= headerBox.bottom + 1
-                };
-            """)
-            self.assertFalse(brand.get('missing'), brand)
-            self.assertTrue(brand.get('loaded'), brand)
-            self.assertTrue(brand.get('inline'), brand)
-            self.assertIn('logo-icon.svg', brand.get('source') or '', brand)
-            self.assertGreaterEqual(brand.get('width') or 0, 35, brand)
-            self.assertAlmostEqual(
-                brand.get('width') or 0,
-                brand.get('height') or 0,
-                delta=1,
-                msg=str(brand),
-            )
-            self.assertTrue(brand.get('contained'), brand)
+    def test_wordmark_has_no_logo_image(self):
+        self.resize_viewport(1440, 900)
+        self.open_page('#xmls')
+        self.wait_js(
+            "(function(){var n=document.querySelector('.yasmine-header-text');"
+            "return !!(n && n.textContent.indexOf('Yasmine')!==-1);})()",
+            'header wordmark missing',
+        )
+        brand = self.driver.execute_script("""
+            return {
+                logo: !!document.querySelector('.yasmine-header-logo'),
+                name: (document.querySelector('.yasmine-header-text') || {}).textContent || ''
+            };
+        """)
+        self.assertFalse(brand.get('logo'), brand)
+        self.assertIn('Yasmine', brand.get('name') or '', brand)
 
         self.open_page('#about')
         self.wait_js(
-            "(function(){var n=document.querySelector('.yasmine-about-logo');"
-            "return !!(n && n.tagName && n.tagName.toLowerCase()==='svg' && n.querySelector('path'));})()",
-            'about mark should be inline svg',
+            "(function(){var n=document.querySelector('.yasmine-about-name');"
+            "return !!(n && n.textContent.indexOf('Yasmine')!==-1);})()",
+            'about wordmark missing',
         )
         about = self.driver.execute_script("""
-            var image = document.querySelector('.yasmine-about-logo');
-            var inline = image && image.tagName && image.tagName.toLowerCase() === 'svg';
-            return image && {
-                loaded: inline ? !!image.querySelector('path') : (image.complete && image.naturalWidth > 0),
-                source: image.getAttribute('data-src') || image.getAttribute('src') || ''
+            return {
+                logo: !!document.querySelector('.yasmine-about-logo, img[src*="logo-mark"], img[src*="logo-icon"]'),
+                name: (document.querySelector('.yasmine-about-name') || {}).textContent || ''
             };
         """)
-        self.assertTrue(about and about.get('loaded'), about)
-        self.assertIn('logo-mark.svg', about.get('source') or '', about)
+        self.assertFalse(about.get('logo'), about)
+        self.assertIn('Yasmine', about.get('name') or '', about)
 
     def test_no_horizontal_overflow_at_breakpoints(self):
         for width, height in self.SIZES:

@@ -65,12 +65,6 @@ Ext.define('yasmine.view.main.MainModel', {
     serverCommitRevision: ''
   },
   formulas: {
-    logoUrl: function () {
-      return yasmine.Globals.logoUrl('logo-mark.svg') + '?brand=original-vector';
-    },
-    logoIconUrl: function () {
-      return yasmine.Globals.logoUrl('logo-icon.svg') + '?brand=header-icon';
-    },
     buildTimestamp: function (get) {
       var loaded = get('serverBuildTimestamp');
       if (loaded) {

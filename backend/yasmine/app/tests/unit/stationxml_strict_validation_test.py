@@ -134,9 +134,9 @@ class StrictValidationTest(unittest.TestCase):
         self.assertIn('strict.codes.band', _codes(_inventory([channel])))
 
     def test_accelerometer_high_frequency_poles_stay_broadband(self):
-        # Force-balance poles around tens of Hz are bandwidth, not SEED corner.
+        # High-frequency poles only: the response stays within 3 dB at long periods.
         poles = [-314.0 + 0j, -314.0 + 0j]
-        zeros = [0j, 0j, 0j]
+        zeros = []
         stage = PolesZerosResponseStage(
             stage_sequence_number=1,
             stage_gain=1.0,
@@ -181,6 +181,54 @@ class StrictValidationTest(unittest.TestCase):
             code='HHZ', sample_rate=100.0, azimuth=0.0, dip=-90.0, response=response,
         )
         self.assertIn('strict.codes.band', _codes(_inventory([channel])))
+
+    def _accel_corner(self, corner_hz, code):
+        low = -2.0 * math.pi * corner_hz
+        high = -2.0 * math.pi * 400.0
+        poles = [low, high]
+        zeros = [0j]
+        frequency = 20.0
+        stage = PolesZerosResponseStage(
+            stage_sequence_number=1,
+            stage_gain=1.0,
+            stage_gain_frequency=frequency,
+            input_units='M/S**2',
+            output_units='V',
+            pz_transfer_function_type='LAPLACE (RADIANS/SECOND)',
+            normalization_frequency=frequency,
+            zeros=zeros,
+            poles=poles,
+            normalization_factor=_normalization(poles, zeros, frequency),
+        )
+        response = Response(
+            response_stages=[stage],
+            instrument_sensitivity=InstrumentSensitivity(1.0, frequency, 'M/S**2', 'V'),
+        )
+        return _channel(
+            code=code, sample_rate=200.0, azimuth=0.0, dip=-90.0, response=response,
+        )
+
+    def test_ten_second_corner_is_broadband(self):
+        issues = validate_inventory_strict(_inventory([self._accel_corner(0.1, 'ENZ')]))
+        matched = [item for item in issues if item['code'] == 'strict.codes.band']
+        self.assertTrue(matched)
+        self.assertIn('broadband', matched[0]['message'])
+        self.assertIn('expected H', matched[0]['message'])
+        self.assertNotIn(
+            'strict.codes.band',
+            _codes(_inventory([self._accel_corner(0.1, 'HNZ')])),
+        )
+
+    def test_point_two_hertz_corner_is_short_period(self):
+        issues = validate_inventory_strict(_inventory([self._accel_corner(0.2, 'HNZ')]))
+        matched = [item for item in issues if item['code'] == 'strict.codes.band']
+        self.assertTrue(matched)
+        self.assertIn('short-period', matched[0]['message'])
+        self.assertIn('expected E', matched[0]['message'])
+        self.assertNotIn(
+            'strict.codes.band',
+            _codes(_inventory([self._accel_corner(0.2, 'ENZ')])),
+        )
 
     def test_unstable_pole_warns(self):
         stage = PolesZerosResponseStage(
