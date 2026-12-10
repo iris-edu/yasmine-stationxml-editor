@@ -56,7 +56,7 @@ Ext.define('yasmine.Application', {
       };
     }
 
-    Ext.Ajax.setTimeout(120000);
+    Ext.Ajax.setTimeout(300000);
     Ext.Ajax.on('requestexception', function (conn, response, options) {
       var message;
       try {
