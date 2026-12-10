@@ -34,6 +34,7 @@ import difflib
 import os
 
 
+@unittest.skip("Dev helper, not a test: its input XML files are not in the repo and it asserts nothing")
 class DiffTollTest(unittest.TestCase):
     FILES_FOLDER = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'data')
 
