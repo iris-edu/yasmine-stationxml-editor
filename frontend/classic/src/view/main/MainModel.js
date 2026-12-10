@@ -40,15 +40,19 @@ Ext.define('yasmine.view.main.MainModel', {
     acknowledgement: `
     <b>YASMINE</b> (Yet Another Station Metadata INformation Editor), a tool to
     create and edit station metadata informations in FDSN stationXML format,
-    is a common development of IRIS and RESIF. <br>
-    Development and addition of new features is shared and agreed between IRIS and RESIF.
+    is a common development of EarthScope (formerly IRIS) and EPOS-France (formerly RESIF). <br>
+    Development and addition of new features is shared and agreed between EarthScope and EPOS-France.
     <br><br>
 
     Version 1.* of the software was funded by SAGE, a major facility fully
     funded by the National Science Foundation (EAR-1261681-SAGE),
-    development done by ISTI and led by IRIS Data Services.<br>
-    Version 2.* of the software was funded by CNRS and development led by RESIF.<br>
-    Version 4.4.0 of the software was developed by ASGSR, the Altay-Sayan Branch of the Geophysical Survey of the Russian Academy of Science.
+    development done by ISTI and led by IRIS Data Services (now EarthScope).<br>
+    Version 2.* of the software was funded by CNRS and development led by RESIF (now EPOS-France).<br>
+    (Version 3.* of the software is not available)<br>
+    Version 4.0 of the software was developed by ISTI for IRIS Data Services.<br>
+    Version 4.1 of the software was maintained by EarthScope and EPOS-France.<br>
+    Versions 4.1.2 to 4.4 of the software were developed by Aleksey Emanov (ASGSR, the Altay-Sayan Branch
+       of the Geophysical Survey of the Russian Academy of Science).
     <br><br>
     This program is free software; you can redistribute it
     and/or modify it under the terms of the GNU Lesser General Public
