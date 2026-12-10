@@ -71,7 +71,15 @@ docker rm -f yasmine
 docker run -d --name yasmine -p 8801:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
 ```
 
-Use a version tag (for example `:4.0.2`) instead of `:latest` to pin a release. To build the same image from source, run `docker build -t yasmine .` in the repository root.
+Available image tags:
+
+| Tag | What it is |
+|---|---|
+| `:latest` | The newest release. Recommended for most users. |
+| `:<version>`, e.g. `:4.2.0` or `:4.2` | A specific release, to pin a version. |
+| `:main` | A development build of the current `main` branch, updated on every merge. It may contain unreleased or unfinished changes, so use it only for testing. |
+
+To build the same image from source, run `docker build -t yasmine .` in the repository root.
 
 ### Installation using Docker Compose (development)
 

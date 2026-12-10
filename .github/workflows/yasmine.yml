@@ -24,8 +24,10 @@ jobs:
 # Builds the self-contained image from the root Dockerfile (UI + API + SQLite in one container).
 # Every push builds it; pushes to main and v* tags also publish it to ghcr.io/<owner>/<repo>,
 # i.e. ghcr.io/iris-edu/yasmine-stationxml-editor in the upstream repository:
-#   main  -> :latest, :main, :sha-<short>
-#   v1.2.3 -> :1.2.3, :1.2, :sha-<short>
+#   main          -> :main, :sha-<short>                    (development build)
+#   v1.2.3        -> :1.2.3, :1.2, :latest, :sha-<short>    (release)
+#   v1.2.3-beta   -> :1.2.3-beta, :sha-<short>              (pre-release; :latest is not moved)
+# :latest therefore always points at the newest release, never at unreleased main.
 # The first published package is private; an org admin must set its visibility to public once.
   docker:
     runs-on: ubuntu-latest
@@ -44,8 +46,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
+          # latest=auto: only v* release tags (not pre-releases) get :latest.
+          flavor: |
+            latest=auto
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
