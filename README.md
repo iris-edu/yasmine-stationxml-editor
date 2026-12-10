@@ -60,15 +60,15 @@ As of 20 August 2026 the NRL service is at `service.earthscope.org` (formerly `s
 With [Docker](https://docs.docker.com/get-docker/) installed, run:
 
 ```bash
-docker run -d --name yasmine -p 8080:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
+docker run -d --name yasmine -p 8801:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
 ```
 
-Then visit <http://localhost:8080>. The image contains the whole application (UI and API) and works on x86-64 and ARM (Apple Silicon) machines. Your database, NRL/IAL libraries and logs are kept in the `yasmine-data` volume, so they survive upgrades:
+Then visit <http://localhost:8801>. The image contains the whole application (UI and API) and works on x86-64 and ARM (Apple Silicon) machines. Your database, NRL/IAL libraries and logs are kept in the `yasmine-data` volume, so they survive upgrades:
 
 ```bash
 docker pull ghcr.io/iris-edu/yasmine-stationxml-editor:latest
 docker rm -f yasmine
-docker run -d --name yasmine -p 8080:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
+docker run -d --name yasmine -p 8801:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
 ```
 
 Use a version tag (for example `:4.0.2`) instead of `:latest` to pin a release. To build the same image from source, run `docker build -t yasmine .` in the repository root.

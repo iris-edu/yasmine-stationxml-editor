@@ -35,7 +35,7 @@
 # Tornado backend, and all state (SQLite database, NRL/IAL libraries, logs)
 # lives in /opt/yasmine/data. Run it with:
 #
-#   docker run -d -p 8080:80 -v yasmine-data:/opt/yasmine/data \
+#   docker run -d -p 8801:80 -v yasmine-data:/opt/yasmine/data \
 #       ghcr.io/iris-edu/yasmine-stationxml-editor:latest
 #
 # Build it from the repository root:  docker build -t yasmine .
