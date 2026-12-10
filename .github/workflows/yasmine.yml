@@ -18,8 +18,9 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.13'
-      - run: pip install pep8
-      - run: pep8 backend/yasmine
+      - run: pip install pycodestyle
+      # Settings (max-line-length, excludes) live in backend/setup.cfg [pycodestyle]
+      - run: pycodestyle backend/yasmine
 
 # Note:  This build routine for Yasmime appear is dependent on a yasmine-utils image that hasn't been rebuilt in 3 years at time of writing.  
 #        This workflow now fails as a result.  Its primary utility is to create an artifact that the test_app workflow can make use of.
