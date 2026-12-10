@@ -5,10 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: action-docker-compose
-      uses: sudo-bot/action-docker-compose@latest
-      with:
-        cli-args: "build --no-cache"
+    - name: Build images
+      run: docker compose build --no-cache
 
   lint_backend:
     runs-on: ubuntu-latest
