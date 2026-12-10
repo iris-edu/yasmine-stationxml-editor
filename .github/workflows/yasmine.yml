@@ -10,7 +10,7 @@ jobs:
       with:
         cli-args: "build --no-cache"
 
-  lint_python:
+  lint_backend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
