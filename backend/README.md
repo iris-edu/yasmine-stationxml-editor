@@ -40,7 +40,13 @@ For the full development stack (frontend + backend), use `docker compose` from t
 
 1. To generate a DB migration script: `python yasmineapp.py syncdb revision --autogenerate`
 2. To apply DB migrations: `python yasmineapp.py syncdb upgrade heads`
-3. To run all unittests `python yasmineapp.py test`
+3. To run the unit and integration tests (as the CI `test_backend` job does; selenium GUI tests are left out):
+
+   ```bash
+   pip install -r requirements-dev.txt
+   python -m unittest discover -t . -s yasmine/app/tests/unit -p '*_test.py'
+   python -m unittest discover -t . -s yasmine/app/tests/integration -p '*_test.py'
+   ```
 
 ## NRL Offline sync (backend)
 
