@@ -44,8 +44,7 @@ For the full development stack (frontend + backend), use `docker compose` from t
 
    ```bash
    pip install -r requirements-dev.txt
-   python -m unittest discover -t . -s yasmine/app/tests/unit -p '*_test.py'
-   python -m unittest discover -t . -s yasmine/app/tests/integration -p '*_test.py'
+   python -m pytest yasmine/app/tests/unit yasmine/app/tests/integration
    ```
 
 ## NRL Offline sync (backend)

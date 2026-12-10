@@ -1,3 +1,4 @@
 pycodestyle==2.15.0
+pytest==9.2.0
 selenium>=4.45.0
 xmlunittest>=1.0.1
