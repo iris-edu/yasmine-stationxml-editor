@@ -21,6 +21,68 @@ jobs:
       - run: pip install pep8
       - run: pep8 backend/yasmine
 
+# Builds the self-contained image from the root Dockerfile (UI + API + SQLite in one container).
+# Every push builds it; pushes to main and v* tags also publish it to ghcr.io/<owner>/<repo>,
+# i.e. ghcr.io/iris-edu/yasmine-stationxml-editor in the upstream repository:
+#   main  -> :latest, :main, :sha-<short>
+#   v1.2.3 -> :1.2.3, :1.2, :sha-<short>
+# The first published package is private; an org admin must set its visibility to public once.
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide whether to publish
+        id: publish
+        run: echo "enabled=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Build-time values
+        id: stamp
+        run: |
+          echo "sha=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(date --utc --rfc-2822)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to ghcr.io
+        if: steps.publish.outputs.enabled == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (and publish on main / v* tags)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.publish.outputs.enabled == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT_SHA=${{ steps.stamp.outputs.sha }}
+            BUILD_TIMESTAMP=${{ steps.stamp.outputs.timestamp }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
 # Note:  This build routine for Yasmime appear is dependent on a yasmine-utils image that hasn't been rebuilt in 3 years at time of writing.  
 #        This workflow now fails as a result.  Its primary utility is to create an artifact that the test_app workflow can make use of.
 #        This all needs to be reexamined as technical debt and hobbled test routines make this largely a useless process.
