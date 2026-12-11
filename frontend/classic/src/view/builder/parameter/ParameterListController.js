@@ -29,6 +29,7 @@
 *
 *
 * 2019/10/07 : version 2.0.0 initial commit
+* 2026/12/11 : Xander - keep a new field whose value is 0 (issue #12)
 *
 * ****************************************************************************/
 
@@ -140,7 +141,10 @@ Ext.define('yasmine.view.xml.builder.parameter.ParameterListController', {
   },
   onCellEditValidate: function (editor, context) {
     var record = context.record;
-    if (record.phantom && !context.value) {
+    // Drop a newly added field only when it was left empty: 0 is a valid
+    // value (e.g. azimuth or dip), so a falsy check is not enough (#12).
+    var value = context.value;
+    if (record.phantom && (value === null || value === undefined || value === '')) {
       context.cancel = true
       return false
     }
