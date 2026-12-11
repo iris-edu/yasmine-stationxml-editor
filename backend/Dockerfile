@@ -56,7 +56,9 @@ RUN pip install --no-cache-dir --upgrade pip setuptools
 COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY backend/ .
-COPY .git /tmp/yasmine-git
+# .gi[t] matches only .git and copies nothing when it is missing (a release
+# archive has no .git), so the build works from a clone or a release download.
+COPY .gi[t] /tmp/yasmine-git/
 RUN python -c "from yasmine.app.utils.build_info import write_image_build_info; write_image_build_info('/tmp/yasmine-git', '/opt/yasmine/build-info.json')" \
     && rm -rf /tmp/yasmine-git
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
