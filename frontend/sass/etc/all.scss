@@ -175,6 +175,19 @@ a.yasmine-fa-svg-host {
   left: 12px !important;
 }
 
+.yasmine-vp-xs .x-panel-header-title-navigation,
+.yasmine-vp-sm .x-panel-header-title-navigation,
+.yasmine-vp-md .x-panel-header-title-navigation,
+.yasmine-vp-lg .x-panel-header-title-navigation,
+.yasmine-compact-height .x-panel-header-title-navigation {
+  /* Keep the text brand from being squeezed under the nav tabs. */
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  margin-right: 20px !important;
+}
+
 .yasmine-vp-xs .x-panel-header-title-navigation > .x-title-text-navigation,
 .yasmine-vp-sm .x-panel-header-title-navigation > .x-title-text-navigation,
 .yasmine-vp-md .x-panel-header-title-navigation > .x-title-text-navigation,
@@ -182,6 +195,8 @@ a.yasmine-fa-svg-host {
 .yasmine-compact-height .x-panel-header-title-navigation > .x-title-text-navigation {
   margin: 2px 4px !important;
   width: auto !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
 }
 
 .yasmine-vp-xs .yasmine-header-brand,

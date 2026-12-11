@@ -1,3 +1,9 @@
+# 2026-12-11, version 4.4.0-beta: ASGSR, Alexey Emanov
+2026/12/11 : 4.4.0-beta
+ - Do not show the Errors tip when opening New Library with an empty name (issue #17); Update stays disabled until a name is entered
+ - Reject unsafe pickle values and unknown attribute ids on User Library import (class-allowlist unpickler)
+ - Keep the top-header Yasmine brand from being clipped under the nav tabs (no fixed 44px title width)
+ - Use StationXmlDoubleField for the channel-wizard Sample Rate box (no spinner, full double precision)
 # 2026-10-01, version 4.4.0-beta: ASGSR, Alexey Emanov
 2026/10/01 : 4.4.0-beta
  - Allow text selection and copy from Strict Validate XML List and Tree reports (ExtJS Window workaround)

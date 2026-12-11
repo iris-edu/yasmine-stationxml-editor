@@ -28,6 +28,7 @@
 *
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-24, version 4.3.3-beta: ASGSR, Alexey Emanov
+* 2026-12-11, version 4.4.0-beta: ASGSR, Alexey Emanov
 *
 * ****************************************************************************/
 
@@ -53,6 +54,9 @@ Ext.define('yasmine.view.userlibrary.UserLibrary', {
   },
   plugins: [{
     ptype: 'rowediting',
+    // New Library opens with an empty name; do not show the Errors tip until
+    // the user has a chance to type (issue #17). Update stays disabled via allowBlank.
+    errorSummary: false,
     listeners: {
       canceledit: function (editor, opt) {
         if (opt.record.phantom && !opt.record.dirty) {

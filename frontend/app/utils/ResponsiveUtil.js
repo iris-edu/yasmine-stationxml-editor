@@ -598,9 +598,28 @@ Ext.define('yasmine.utils.ResponsiveUtil', {
     }
     titleCmp = header.getTitle && header.getTitle();
     if (titleCmp && !titleCmp.destroyed && titleCmp.setWidth) {
-      // ExtJS ignores setWidth(undefined); null clears the 44px
-      // icon-only width so YASMINE can shrink-wrap again.
-      titleCmp.setWidth(this.useTopHeader() ? 44 : null);
+      // Clear the old icon-only 44px width so the text brand can measure.
+      // ExtJS ignores setWidth(undefined); null clears a previous width.
+      titleCmp.setWidth(null);
+      if (titleCmp.updateLayout) {
+        titleCmp.updateLayout();
+      }
+      // Header items are absolutely positioned from component widths, so a
+      // CSS margin-right does not push the tab bar. Pad the measured text
+      // width so nav tabs stay clear of "Yasmine".
+      if (this.useTopHeader()) {
+        var brandWidth = 0;
+        var brandEl = titleCmp.el && titleCmp.el.down
+          ? titleCmp.el.down('.yasmine-header-brand')
+          : null;
+        if (brandEl && brandEl.getWidth) {
+          brandWidth = brandEl.getWidth();
+        }
+        if (!brandWidth && titleCmp.getWidth) {
+          brandWidth = titleCmp.getWidth() || 0;
+        }
+        titleCmp.setWidth(Math.max(brandWidth + 24, 100));
+      }
     }
     if (header.updateLayout) {
       header.updateLayout();

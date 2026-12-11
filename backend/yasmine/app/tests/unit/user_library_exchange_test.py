@@ -1,9 +1,14 @@
 # 2026-09-24, version 4.3.3-beta: ASGSR, Alexey Emanov
 # User library exchange is StationXML and does not create an XML document.
 
+import base64
 import io
+import json
 import os
+import pickle
 import unittest
+
+from lxml import etree
 
 from yasmine.app.enums.xml_node import XmlNodeEnum
 from yasmine.app.models import UserLibraryModel, XmlModel, XmlNodeInstModel
@@ -16,11 +21,26 @@ from yasmine.app.tests.integration.utils.integration_util import (
 from yasmine.app.utils.db import db_transaction
 from yasmine.app.utils.facade import ProcessMixin
 from yasmine.app.utils.imp_exp import (
+    LIBRARY_VALUE_REJECTED,
+    YASMINE_LIBRARY_NS,
     ExportUserLibrary,
     ImportStationXml,
     ImportUserLibrary,
 )
 from yasmine.app.utils.stationxml_validation import STATIONXML_IMPORT_ERROR
+
+CALLS = []
+
+
+def _record_call(*args):
+    CALLS.append(args)
+
+
+class _CallsAFunction:
+    """Pickles to a call of _record_call, as a hostile file would to os.system."""
+
+    def __reduce__(self):
+        return (_record_call, ('called',))
 
 
 class UserLibraryExchangeTest(unittest.TestCase, ProcessMixin):
@@ -182,6 +202,81 @@ class UserLibraryExchangeTest(unittest.TestCase, ProcessMixin):
         </seiscomp>'''
         with self.assertRaises(ValueError):
             ImportUserLibrary('nope', io.BytesIO(foreign), self).run()
+        self.assertEqual(self.db.query(UserLibraryModel).count(), before)
+
+    def _exported_network_library(self, name):
+        xml = self._import_fixture()
+        network = self.db.query(XmlNodeInstModel).filter(
+            XmlNodeInstModel.xml_id == xml.id,
+            XmlNodeInstModel.node_id == XmlNodeEnum.NETWORK,
+        ).one()
+        library = UserLibraryModel(name=name)
+        with db_transaction(self.db):
+            self.db.add(library)
+        self.db.refresh(library)
+        NodeService(self).add_node_to_library(library.id, network.id)
+        _, payload = ExportUserLibrary(library.id, self).run()
+        return payload.getvalue()
+
+    def _edit_first_attr(self, body, change):
+        root = etree.fromstring(body)
+        element = root.find('.//{%s}Library' % YASMINE_LIBRARY_NS)
+        layout = json.loads(element.text)
+        record = next(node for node in layout['nodes'] if node['attrs'])
+        change(record, record['attrs'][0])
+        element.text = json.dumps(layout)
+        return etree.tostring(root, xml_declaration=True, encoding='UTF-8')
+
+    def _read_every_value(self):
+        for node in self.db.query(XmlNodeInstModel).filter(
+            XmlNodeInstModel.user_library_id.isnot(None)
+        ):
+            for attr in node.attr_vals:
+                attr.value_obj
+
+    def test_library_value_that_calls_a_function_is_rejected(self):
+        def poison(_record, attr):
+            attr['value'] = base64.b64encode(
+                pickle.dumps(_CallsAFunction())
+            ).decode('ascii')
+
+        body = self._edit_first_attr(
+            self._exported_network_library('poison-lib'), poison
+        )
+        del CALLS[:]
+        before = self.db.query(UserLibraryModel).count()
+        with self.assertRaises(ValueError) as error:
+            ImportUserLibrary('poisoned', io.BytesIO(body), self).run()
+        self.assertIn(LIBRARY_VALUE_REJECTED, str(error.exception))
+        self.assertIn('_record_call', str(error.exception))
+        self.assertEqual(self.db.query(UserLibraryModel).count(), before)
+        self._read_every_value()
+        self.assertEqual(CALLS, [])
+
+    def test_library_value_that_is_not_base64_pickle_is_rejected(self):
+        def garble(_record, attr):
+            attr['value'] = 'not base64!'
+
+        body = self._edit_first_attr(
+            self._exported_network_library('garbled-lib'), garble
+        )
+        before = self.db.query(UserLibraryModel).count()
+        with self.assertRaises(ValueError) as error:
+            ImportUserLibrary('garbled', io.BytesIO(body), self).run()
+        self.assertIn(LIBRARY_VALUE_REJECTED, str(error.exception))
+        self.assertEqual(self.db.query(UserLibraryModel).count(), before)
+
+    def test_library_attr_not_defined_for_the_node_type_is_rejected(self):
+        def foreign_attr(_record, attr):
+            attr['attr_id'] = 987654
+
+        body = self._edit_first_attr(
+            self._exported_network_library('foreign-attr-lib'), foreign_attr
+        )
+        before = self.db.query(UserLibraryModel).count()
+        with self.assertRaises(ValueError) as error:
+            ImportUserLibrary('foreign', io.BytesIO(body), self).run()
+        self.assertIn('987654', str(error.exception))
         self.assertEqual(self.db.query(UserLibraryModel).count(), before)
 
     def tearDown(self):

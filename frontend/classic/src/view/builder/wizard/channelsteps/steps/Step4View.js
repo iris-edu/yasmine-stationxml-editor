@@ -35,6 +35,9 @@
 Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.Step4View', {
   extend: 'Ext.panel.Panel',
   xtype: 'channel-step-4',
+  requires: [
+    'yasmine.view.xml.builder.parameter.items.float.StationXmlDoubleField'
+  ],
   controller: {
     isValid: function () {
       let viewModel = this.getViewModel();
@@ -336,12 +339,10 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.Step4View', {
   },
   items: [
     {
-      xtype: 'numberfield',
+      xtype: 'yasmine-stationxml-double-field',
       reference: 'askedSampleRate',
       fieldLabel: 'Sample Rate (Hz)',
       minValue: 0,
-      allowDecimals: true,
-      decimalPrecision: 6,
       allowBlank: false,
       bind: {
         hidden: '{sampleRateKnown}'

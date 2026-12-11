@@ -42,6 +42,7 @@ import inspect
 import io
 import json
 import logging
+import pickle
 import threading
 import traceback
 
@@ -578,10 +579,58 @@ def _encode_attr_value(value):
     return base64.b64encode(bytes(value)).decode('ascii')
 
 
+# A library file comes from outside, so its pickled values are untrusted.
+# pickle.loads on them would let the file call any Python function. Load them
+# with an unpickler that only resolves the data classes attribute values are
+# made of, then pickle the result again before it is stored.
+LIBRARY_VALUE_REJECTED = 'Library file contains a value Yasmine cannot import safely'
+
+_LIBRARY_VALUE_CLASS_MODULES = frozenset({
+    'obspy.core.inventory.response',
+    'obspy.core.inventory.util',
+    'obspy.core.util.obspy_types',
+    'obspy.core.utcdatetime',
+})
+
+_LIBRARY_VALUE_GLOBALS = frozenset({
+    ('builtins', name) for name in (
+        'bool', 'bytes', 'complex', 'dict', 'float', 'frozenset', 'int',
+        'list', 'set', 'str', 'tuple',
+    )
+} | {
+    ('collections', 'OrderedDict'),
+    ('copyreg', '_reconstructor'),
+    ('datetime', 'date'),
+    ('datetime', 'datetime'),
+    ('datetime', 'time'),
+    ('datetime', 'timedelta'),
+    ('datetime', 'timezone'),
+    ('decimal', 'Decimal'),
+})
+
+
+class _LibraryValueUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if (module, name) in _LIBRARY_VALUE_GLOBALS:
+            return super(_LibraryValueUnpickler, self).find_class(module, name)
+        if module in _LIBRARY_VALUE_CLASS_MODULES:
+            found = super(_LibraryValueUnpickler, self).find_class(module, name)
+            # Classes only: these modules also hold functions such as
+            # read_inventory, which reads files and URLs.
+            if isinstance(found, type):
+                return found
+        raise pickle.UnpicklingError('%s.%s is not allowed' % (module, name))
+
+
 def _decode_attr_value(value):
     if value is None:
         return None
-    return base64.b64decode(value)
+    try:
+        raw = base64.b64decode(value, validate=True)
+        loaded = _LibraryValueUnpickler(io.BytesIO(raw)).load()
+    except Exception as error:
+        raise ValueError('%s (%s)' % (LIBRARY_VALUE_REJECTED, error))
+    return pickle.dumps(loaded)
 
 
 def library_exchange_sidecar(nodes):
@@ -701,10 +750,22 @@ class ImportUserLibrary(ImportStationXml):
             self.requested_name or module,
         ))
         created = []
+        allowed_attrs = {
+            (row.node_id, row.attr_id)
+            for row in self.db.query(XmlNodeAttrRelationModel).all()
+        }
         with db_transaction(self.db):
             self.db.add(library)
             self.db.flush()
             for record in layout:
+                for attr in record.get('attrs') or []:
+                    if (record.get('node_id'), attr.get('attr_id')) not in allowed_attrs:
+                        raise ValueError(
+                            'Library file has attribute %r on node type %r, '
+                            'which this Yasmine does not define' % (
+                                attr.get('attr_id'), record.get('node_id'),
+                            )
+                        )
                 node = XmlNodeInstModel(
                     node_id=record['node_id'],
                     code=record.get('code'),
