@@ -522,6 +522,7 @@ class StrictValidationTest(unittest.TestCase):
         self.assertTrue(
             any(item['code'] == 'strict.geometry.triplet_epoch' for item in issues)
         )
+
     def test_scanner_emits_warnings_only(self):
         inventories = [
             _inventory([_channel(response=_velocity_response(0.001))]),

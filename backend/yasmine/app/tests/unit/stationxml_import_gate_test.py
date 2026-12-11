@@ -32,7 +32,11 @@ STATIONXML = b'''<?xml version="1.0" encoding="UTF-8"?>
 # schema 1.1, and the iris namespace.
 EARTHSCOPE = '''<?xml version="1.0" encoding="ISO-8859-1"?>
 
- <FDSNStationXML xmlns="http://www.fdsn.org/xml/station/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:iris="http://www.fdsn.org/xml/station/1/iris" xsi:schemaLocation="http://www.fdsn.org/xml/station/1 http://www.fdsn.org/xml/station/fdsn-station-1.1.xsd" schemaVersion="1.1">
+ <FDSNStationXML xmlns="http://www.fdsn.org/xml/station/1"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xmlns:iris="http://www.fdsn.org/xml/station/1/iris"
+                 xsi:schemaLocation="http://www.fdsn.org/xml/station/1 http://www.fdsn.org/xml/station/fdsn-station-1.1.xsd"
+                 schemaVersion="1.1">
   <Source>EarthScope</Source>
   <Sender>EarthScope</Sender>
   <Module>EarthScope WEB SERVICE: fdsnws-station | version: 1.1.57</Module>

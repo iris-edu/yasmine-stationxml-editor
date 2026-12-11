@@ -3,12 +3,12 @@ on:
   push:
   workflow_dispatch:
 jobs:
-  backend-test:
+  test-backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install dependencies
@@ -20,10 +20,10 @@ jobs:
         working-directory: backend
         run: python yasmineapp.py test
 
-  frontend-unit:
+  test-frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -35,20 +35,19 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch'
     steps:
-    - uses: actions/checkout@v4
-    - name: action-docker-compose
-      uses: sudo-bot/action-docker-compose@latest
-      with:
-        cli-args: "build --no-cache"
+    - uses: actions/checkout@v7
+    - name: Build images
+      run: docker compose build --no-cache
 
-  lint_python:
+# pycodestyle reads backend/setup.cfg (max-line-length, excludes).
+  lint-backend:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - run: pip install pycodestyle
-      - run: pycodestyle --max-line-length=120 backend/yasmine
+      - run: pip install -r backend/requirements-dev.txt
+      - working-directory: backend
+        run: pycodestyle yasmine

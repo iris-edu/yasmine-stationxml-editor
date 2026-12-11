@@ -14,3 +14,5 @@ build
 /yasmine/static/js/yasmine/
 /yasmine/app/tests/integration/out/
 /venv/
+.pytest_cache/
+/test-results.xml
