@@ -76,7 +76,33 @@ In the builder, **Map** opens the stations of the current inventory, network, st
 
 As of 20 August 2026 the NRL service is at `service.earthscope.org` (the former `service.iris.edu` host redirects from 24 August 2026). Run `yasmineapp.py syncdb upgrade heads` so existing databases that still store the old default URL are migrated. A custom URL, for example an NRLaggregator, is left unchanged.
 
-### Installation using Docker
+### Quick start: one Docker command
+
+With [Docker](https://docs.docker.com/get-docker/) installed, run:
+
+```bash
+docker run -d --name yasmine -p 8801:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
+```
+
+Then visit <http://localhost:8801>. The image contains the whole application (UI and API) and works on x86-64 and ARM (Apple Silicon) machines. Your database, NRL/IAL libraries and logs are kept in the `yasmine-data` volume, so they survive upgrades:
+
+```bash
+docker pull ghcr.io/iris-edu/yasmine-stationxml-editor:latest
+docker rm -f yasmine
+docker run -d --name yasmine -p 8801:80 -v yasmine-data:/opt/yasmine/data ghcr.io/iris-edu/yasmine-stationxml-editor:latest
+```
+
+Available image tags:
+
+| Tag | What it is |
+|---|---|
+| `:latest` | The newest release. Recommended for most users. |
+| `:<version>`, e.g. `:4.2.0` or `:4.2` | A specific release, to pin a version. |
+| `:main` | A development build of the current `main` branch, updated on every merge. It may contain unreleased or unfinished changes, so use it only for testing. |
+
+To build the same image from source, run `docker build -t yasmine .` in the repository root.
+
+### Installation using Docker Compose (development)
 
 1. Install [Docker Compose](https://docs.docker.com/compose/install/) or [Docker Desktop](https://www.docker.com/products/docker-desktop)
 2. Run `docker compose build` to compile and build the containers
