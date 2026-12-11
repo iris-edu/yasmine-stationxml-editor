@@ -104,7 +104,8 @@ Ext.define('yasmine.view.xml.XmlEdit', {
                 fieldLabel: 'Source',
                 bind: '{model.source}',
                 name: 'source',
-                allowBlank: true,
+                allowBlank: false,
+                allowOnlyWhitespace: false,
                 stationXmlRootField: 'source'
             },
             {

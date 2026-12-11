@@ -67,6 +67,7 @@ Ext.define('yasmine.model.Xml', {
     ],
     validators: {
         name: { type: 'presence', allowEmpty: false },
+        source: { type: 'presence', allowEmpty: false },
         created_at: { type: 'presence', allowEmpty: false }
     }
 });
