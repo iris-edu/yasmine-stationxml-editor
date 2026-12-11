@@ -50,6 +50,10 @@ Ext.define("yasmine.utils.XmlNodeUtil", {
   canHaveValue: function (node) {
     let nodeData = node.data;
 
+    if (node.childNodes && node.childNodes.length) {
+      return false;
+    }
+
     if (!nodeData[nodeData.key]) {
       return true
     }

@@ -187,7 +187,7 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.ChannelResp
       if (treeView && treeView.getController) {
         let treeCtrl = treeView.getController();
         let store = treeCtrl.lookup('channelresponsetree').getStore();
-        payload.response = treeCtrl.prepareResponse(store.getRoot().data.children);
+        payload.response = treeCtrl.prepareResponse(store.getRoot());
       }
     }
 

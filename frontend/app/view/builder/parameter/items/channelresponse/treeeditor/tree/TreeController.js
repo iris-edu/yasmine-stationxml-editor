@@ -135,16 +135,6 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
       nodeData[nodeData.key].children[0] = record.get('value');
     }
 
-    let parentNode = selectedNode.parentNode;
-    if (parentNode && !parentNode.isRoot()) {
-      parentNode.data[parentNode.data.key].children = parentNode.data.children;
-
-      while (parentNode.parentNode && parentNode.parentNode.data.key) {
-        parentNode = parentNode.parentNode;
-        parentNode.data[parentNode.data.key].children = parentNode.data.children;
-      }
-    }
-
     this.getViewModel().set('canAddNewNode', yasmine.utils.XmlNodeUtil.canAddNode(selectedNode));
   },
   onNodeNameUpdated: function (record) {
@@ -165,9 +155,6 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
     node.remove();
     node.destroy();
 
-    let nodeDataIndex = parentNode.data.children.map(x => x.id).indexOf(node.id);
-    delete parentNode.data.children[nodeDataIndex];
-
     this.getView().setSelection(parentNode);
     this.fireEvent('responseNodeSelected', this.getSelectedRecord());
   },
@@ -177,28 +164,6 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
   initNodeData: function (nodeName, node) {
     node.data.key = nodeName;
     node.data[nodeName] = null;
-
-    let parentNode = node.parentNode;
-    if (!parentNode || !parentNode.data) return;
-
-    if (!parentNode.data['children']) {
-      parentNode.data['children'] = [];
-    }
-    parentNode.data['children'].push(node.data);
-
-    let parentKey = parentNode.data.key;
-    if (!parentKey) return;
-
-    let parentValue = parentNode.data[parentKey];
-    if (!parentValue || typeof parentValue !== 'object') {
-      parentNode.data[parentKey] = {
-        children: parentValue != null ? [parentValue] : []
-      };
-    }
-    if (!parentNode.data[parentKey].children) {
-      parentNode.data[parentKey].children = [];
-    }
-    parentNode.data[parentKey].children.push(node.data);
   },
 
   onResponseNodeSelect: function () {
