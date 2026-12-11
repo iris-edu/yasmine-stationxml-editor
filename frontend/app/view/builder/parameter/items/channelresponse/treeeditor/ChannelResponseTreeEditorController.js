@@ -52,7 +52,7 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
     let rootNode = store.getRoot();
     let record = this.getViewModel().get('record');
     let nodeId = record.get('nodeId');
-    record.set('value', { nodeId, response: this.prepareResponse(rootNode.data.children) });
+    record.set('value', { nodeId, response: this.prepareResponse(rootNode) });
   },
   onSaveRecordError: function (message) {
     Ext.MessageBox.show({
@@ -125,45 +125,38 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
       }
     }
   },
-  prepareResponse: function(responseNodes) {
-    let children = [];
-    for (let child of responseNodes) {
-      if (child) {
-        children.push(this.prepareResponseNode(child));
-      }
-    }
-
-    return { "Response": { "children": children }};
+  // Builds the response JSON from the tree's own nodes (childNodes), so adds,
+  // deletes and edits made in the tree are saved exactly as shown.
+  prepareResponse: function (rootNode) {
+    return { "Response": { "children": rootNode.childNodes.map(node => this.prepareResponseNode(node)) }};
   },
-  prepareResponseNode: function(responseNode) {
-    if (!responseNode.key) {
-      if (responseNode !== Object(responseNode)) {
-        return responseNode;
-      }
-
-      return null;
-    }
-
+  prepareResponseNode: function (node) {
+    let key = node.data.key;
+    let value = node.data[key];
+    let isObject = value !== null && typeof value === 'object';
+    let hasChildNodes = node.childNodes.length > 0;
     let result = {};
-    result[responseNode.key] = {};
-    let children = [];
 
-    if (responseNode[responseNode.key]['children']) {
-      for (let child of responseNode[responseNode.key]['children']) {
-        children.push(this.prepareResponseNode(child));
-      }
-    } else {
-      result[responseNode.key] = responseNode[responseNode.key];
+    if (!hasChildNodes && (!isObject || !Array.isArray(value.children))) {
+      // A plain value (null for a node added without one), or an element the
+      // backend sent as a nested object without a children list: send it as is.
+      result[key] = value == null ? '' : value;
+      return result;
     }
 
-    if (children.length) {
-      result[responseNode.key]['children'] = children;
+    // Child elements come from the tree; only text content (a value, as in
+    // { children: [value], attributes }) is taken from the node's own data.
+    let text = [];
+    if (isObject) {
+      text = value.children ? value.children.filter(x => x !== Object(x)) : [];
+    } else if (value != null) {
+      text = [value];
     }
 
-    if (responseNode[responseNode.key]['attributes']) {
-      result[responseNode.key]['attributes'] = responseNode[responseNode.key]['attributes'];
+    result[key] = { children: text.concat(node.childNodes.map(child => this.prepareResponseNode(child))) };
+    if (isObject && value.attributes) {
+      result[key].attributes = value.attributes;
     }
-
     return result;
   },
   convertResponseTreeStore: function (responseNode) {
