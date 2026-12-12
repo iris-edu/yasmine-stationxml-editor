@@ -89,6 +89,19 @@ For Python-based installation, see [`backend/README.md`](backend/README.md).
 
 If you are running on an Apple M1 machine, uncomment the lines indicating the target platform in the `docker-compose.yml` file.
 
+On Linux, the frontend container writes to the repository folder, so its user must have the same UID/GID as you. The default is 1000, the usual first user. If `id -u` prints something else, build with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose build`.
+
+#### Rootless Podman
+
+With rootless Podman, container UIDs are shifted, so the frontend must keep your UID (`keep-id`), while the backend must keep running as root. [`docker-compose.podman.yml`](docker-compose.podman.yml) sets this up; add it with `-f` to every `podman-compose` command:
+
+```bash
+HOST_UID=$(id -u) HOST_GID=$(id -g) podman-compose -f docker-compose.yml -f docker-compose.podman.yml build
+podman-compose -f docker-compose.yml -f docker-compose.podman.yml up
+```
+
+Run `podman-compose -f docker-compose.yml -f docker-compose.podman.yml down` to stop. Tested with Podman 5.4 and podman-compose 1.3.
+
 ## Instructions for developers
 
 1. To develop frontend, please go to `frontend` folder and see `README.md` file

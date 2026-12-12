@@ -2,7 +2,11 @@
 services:
     yasmine-frontend:
         container_name: yasmine-frontend
-        build: frontend
+        build:
+            context: frontend
+            args:
+                HOST_UID: ${HOST_UID:-1000}
+                HOST_GID: ${HOST_GID:-1000}
         image: yasmine/frontend
 #        platform: linux/arm64 # for MacOS M1+ users
         ports:
