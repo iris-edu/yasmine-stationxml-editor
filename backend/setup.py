@@ -30,6 +30,7 @@
 #
 # 2019/10/07 : version 2.0.0 initial commit
 # 2026-09-20, version 4.2.0-beta: ASGSR, Alexey Emanov
+# 2026-12-11: skip comment lines in requirements.txt, Xander
 #
 # ****************************************************************************/
 
@@ -38,7 +39,10 @@ from setuptools import find_packages, setup
 
 requires = []
 with open('requirements.txt', 'rt') as f:
-    requires = f.read().split()
+    for line in f:
+        line = line.split('#', 1)[0].strip()
+        if line:
+            requires.append(line)
 
 setup(
     name='YASMINE',
