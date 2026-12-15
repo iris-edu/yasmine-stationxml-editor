@@ -1,4 +1,5 @@
 # 2026-09-24, version 4.3.1-beta: ASGSR, Alexey Emanov
+# 2026-12-11: home page icon is now inline, not images/favicon.svg, Xander
 # HTTP coverage for xml CRUD, tree, wizard, library, import, nrl/arol mocks.
 
 import os
@@ -271,7 +272,7 @@ class XmlLifecycleHttpTest(YasmineHTTPTestCase):
         response = self.fetch('/')
         self.assertEqual(response.code, 200)
         self.assertIn(b'html', response.body.lower()[:200] if response.body else b'html')
-        self.assertIn(b'images/favicon.svg', response.body)
+        self.assertIn(b'<link rel="icon"', response.body)
 
     def test_recalculate_sensitivity_does_not_nameerror(self):
         response_obj = MagicMock()

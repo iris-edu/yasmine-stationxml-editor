@@ -27,6 +27,7 @@ from yasmine.app.utils.response_plot import (
     polynomial_or_polezero_response,
 )
 
+
 def _get_nrlv2_helper(application):
     """Get Nrlv2OnlineHelper if NRLv2 online is enabled."""
     cfg = application.config
