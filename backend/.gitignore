@@ -16,3 +16,5 @@ build
 /venv/
 .pytest_cache/
 /test-results.xml
+# Written by CI before it builds the pip package (see setup.py)
+/VERSION
