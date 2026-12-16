@@ -113,6 +113,8 @@ To build the same image from source, run `docker build -t yasmine .` in the repo
 
 For Python-based installation, see [`backend/README.md`](backend/README.md).
 
+To install with pip, download `yasmine_stationxml_editor-<version>.tar.gz` from a [release](https://github.com/iris-edu/yasmine-stationxml-editor/releases) (4.5.0 and later; not the "Source code" archive) and run `pip install` on it. See [`docs/installation.md`](docs/installation.md).
+
 If you are running on an Apple M1 machine, uncomment the lines indicating the target platform in the `docker-compose.yml` file.
 
 ## Instructions for developers

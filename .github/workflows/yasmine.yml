@@ -113,3 +113,97 @@ jobs:
             BUILD_TIMESTAMP=${{ steps.stamp.outputs.timestamp }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+# Builds the pip-installable package (backend + compiled UI) for issue #28:
+#   pip install yasmine_stationxml_editor-<version>.tar.gz
+# GitHub's own "Source code (tar.gz)" release archive is not pip-installable (setup.py lives
+# in backend/ and the archive has no compiled UI), so this job builds the right file.
+#   main          -> workflow artifact only, version 0.0.0.dev0+<sha>   (for testing)
+#   v1.2.3        -> attached to the GitHub Release v1.2.3, version 1.2.3
+#   v1.2.3-beta   -> attached to the pre-release, version 1.2.3b0 (PEP 440 spelling)
+# A tag without a Release gets one (with generated notes); an existing Release keeps its notes.
+  package:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build-time values
+        id: stamp
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.0.0.dev0+${GITHUB_SHA::8}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(date --utc --rfc-2822)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Same Sencha stage as the image (shares its cache); exports only the compiled UI.
+      - name: Build the UI
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: frontend-dist
+          outputs: type=local,dest=frontend-dist
+          build-args: |
+            VERSION=${{ steps.stamp.outputs.version }}
+            COMMIT_SHA=${{ steps.stamp.outputs.sha }}
+            BUILD_TIMESTAMP=${{ steps.stamp.outputs.timestamp }}
+          cache-from: type=gha
+
+      - name: Add the UI and version to the backend
+        run: |
+          cp -R frontend-dist/static/js/yasmine backend/yasmine/static/js/
+          cp -R frontend-dist/templates/. backend/yasmine/templates/
+          echo "${{ steps.stamp.outputs.version }}" > backend/VERSION
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Build the package
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build --sdist
+          twine check dist/*
+
+      # Install the file the way a user would, in a clean venv, and check the UI came along.
+      - name: Check the package installs
+        run: |
+          python -m venv /tmp/check
+          cd /tmp
+          /tmp/check/bin/pip install "$GITHUB_WORKSPACE"/backend/dist/*.tar.gz
+          /tmp/check/bin/python - <<'PY'
+          import os, yasmine
+          app = os.path.join(os.path.dirname(yasmine.__file__), 'static', 'js', 'yasmine', 'classic', 'app.js')
+          assert os.path.isfile(app), 'compiled UI missing from the package: ' + app
+          print('UI found:', app)
+          PY
+          test -x /tmp/check/bin/yasmineapp.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pip-package
+          path: backend/dist/*.tar.gz
+
+      - name: Attach to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" backend/dist/*.tar.gz --clobber
+          else
+            prerelease=""
+            [[ "$tag" == *-* ]] && prerelease="--prerelease"
+            gh release create "$tag" backend/dist/*.tar.gz --verify-tag --generate-notes $prerelease
+          fi
