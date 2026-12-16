@@ -28,10 +28,13 @@
 #
 # 2019/10/07 : version 2.0.0 initial commit
 # 2026-09-25, version 4.3.3-beta: ASGSR, Alexey Emanov
+# 2026-12-16, Xander - install libc6-dev so obspy compiles on ARM (no Linux arm64 wheel)
 #
 # ****************************************************************************/
 
-# Multi-stage build: gcc stays in the builder only (smaller runtime image, fewer CVEs).
+# Multi-stage build: gcc and libc6-dev stay in the builder only (smaller runtime image, fewer CVEs).
+# libc6-dev provides the C headers pip needs to compile obspy where PyPI has no
+# wheel for the platform (Linux arm64, e.g. Docker on Apple Silicon).
 # setuptools is installed explicitly in runtime for dependency compatibility on Python 3.12+.
 #
 # Chrome/ChromeDriver are intentionally omitted: the app runtime does not need them.
@@ -41,7 +44,7 @@ FROM python:3.13-slim AS builder
 WORKDIR /opt/yasmine/src
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc && \
+    apt-get install -y --no-install-recommends gcc libc6-dev && \
     rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt requirements.txt

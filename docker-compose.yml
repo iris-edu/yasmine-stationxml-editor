@@ -1,10 +1,13 @@
 # 2026-09-25, version 4.3.3-beta: ASGSR, Alexey Emanov
+# 2026-12-16, Xander - backend builds natively on ARM; frontend pinned to amd64 for Sencha Cmd
 services:
     yasmine-frontend:
         container_name: yasmine-frontend
         build: frontend
         image: yasmine/frontend
-#        platform: linux/arm64 # for MacOS M1+ users
+        # Sencha Cmd ships x86-64 tools only (PhantomJS fails on arm64), so the
+        # frontend always runs as amd64; ARM hosts such as Apple Silicon use emulation.
+        platform: linux/amd64
         ports:
             - "1841:1841"   
         volumes:
@@ -17,7 +20,6 @@ services:
             context: .
             dockerfile: backend/Dockerfile
         image: yasmine/backend
-#        platform: linux/amd64 # for MacOS M1+ users
         ports:
             - "8080:80"
         environment:
