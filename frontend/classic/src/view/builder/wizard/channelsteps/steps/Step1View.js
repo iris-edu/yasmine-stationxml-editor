@@ -27,6 +27,8 @@
 * <https://www.gnu.org/licenses/>
 *
 *
+* 2026/12/16 : Xander - prefill End Date from the station and carry the epoch to later sample rates (issue #45)
+*
 * ****************************************************************************/
 
 
@@ -54,6 +56,8 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.Step1View', {
         let stationAttributes = this.getViewModel().get('stationAttributes');
         if (stationAttributes.length > 0 && item.getItemId() === 'start_date') {
           record.set('value', this.getStationAttributeValue('start_date'));
+        } else if (stationAttributes.length > 0 && item.getItemId() === 'end_date') {
+          record.set('value', this.getStationAttributeValue('end_date'));
         } else if (stationAttributes.length > 0 && item.getItemId() === 'latitude') {
           record.set('value', this.getStationAttributeValue('latitude'));
         } else if (stationAttributes.length > 0 && item.getItemId() === 'longitude') {
@@ -84,6 +88,53 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.Step1View', {
         if (channelInfo.get(item.getItemId()) !== undefined) {
           channelInfo.set(item.getItemId(), item.getViewModel().get('record').get('value'));
         }
+      }
+      viewModel.set('epochStored', true);
+      this.carryEpochForward();
+    },
+    // Channels of one station usually share an epoch (issue #45): copy this
+    // sample rate's Start/End Date to the later ones whose Location step the
+    // user has not left yet, so their own edits are never overwritten.
+    carryEpochForward: function () {
+      let panel = this.getView().up('wizard-per-sample-rate-channel');
+      let container = panel && panel.ownerCt;
+      if (!container) {
+        return;
+      }
+      let startDate = this.getFieldValue('start_date');
+      let endDate = this.getFieldValue('end_date');
+      let isAfter = false;
+      container.items.each(function (other) {
+        if (other === panel) {
+          isAfter = true;
+          return;
+        }
+        if (!isAfter || other.getViewModel().get('epochStored')) {
+          return;
+        }
+        let step1 = other.down('channel-step-1');
+        if (step1) {
+          step1.getController().applyEpoch(startDate, endDate);
+        }
+      });
+    },
+    applyEpoch: function (startDate, endDate) {
+      this.setFieldValue('start_date', startDate);
+      this.setFieldValue('end_date', endDate);
+    },
+    getFieldRecord: function (itemId) {
+      let item = this.getView().down('#' + itemId);
+      let fieldModel = item && item.getViewModel();
+      return fieldModel ? fieldModel.get('record') : null;
+    },
+    getFieldValue: function (itemId) {
+      let record = this.getFieldRecord(itemId);
+      return record ? record.get('value') : null;
+    },
+    setFieldValue: function (itemId, value) {
+      let record = this.getFieldRecord(itemId);
+      if (record) {
+        record.set('value', value instanceof Date ? new Date(value.getTime()) : value);
       }
     },
     getStationAttributeValue: function (name) {
