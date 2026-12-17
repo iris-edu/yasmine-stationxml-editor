@@ -30,6 +30,7 @@
 *
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-24, version 4.3.1-beta: ASGSR, Alexey Emanov
+* 2026-12-17, version 4.4.0-beta: ISTI, Xander
 *
 * ****************************************************************************/
 
@@ -197,7 +198,12 @@ Ext.define('yasmine.view.xml.builder.comparison.Comparison', {
         },
         {
           cls: 'yasmine-compare-pane',
-          tbar: {
+          // The XML row must stay above the Channel row: the weights fix the
+          // docking order (lower weight is docked closer to the panel edge).
+          dockedItems: [{
+            xtype: 'toolbar',
+            dock: 'top',
+            weight: 10,
             layout: {
               type: 'hbox',
               align: 'middle'
@@ -217,17 +223,50 @@ Ext.define('yasmine.view.xml.builder.comparison.Comparison', {
                   select: 'onXml2Select'
                 },
                 fieldStyle: 'font-weight: 700'
-              },
+              }
+            ]
+          }, {
+            // Issue #25: any channel epoch of the selected XML can be compared,
+            // not only the one auto-matched by station, location and channel code.
+            xtype: 'toolbar',
+            dock: 'top',
+            weight: 20,
+            items: [
               {
-                xtype: 'component',
-                margin: '0 0 0 8',
+                xtype: 'combobox',
+                reference: 'xml2ChannelCombo',
+                emptyText: 'Channel (auto-matched)',
+                fieldLabel: 'Ch',
+                labelWidth: 22,
+                displayField: 'label',
+                valueField: 'id',
+                queryMode: 'local',
+                anyMatch: true,
+                forceSelection: true,
+                flex: 1,
                 minWidth: 0,
+                matchFieldWidth: false,
+                listConfig: {
+                  minWidth: 320
+                },
                 bind: {
-                  html: 'Ch: <b>{xml2ChannelTitle}</b>'
+                  store: '{xml2ChannelStore}',
+                  value: '{xml2NodeInstanceId}',
+                  disabled: '{!xml2Id}'
+                },
+                listeners: {
+                  select: 'onXml2ChannelSelect'
+                },
+                triggers: {
+                  clear: {
+                    cls: 'x-form-clear-trigger',
+                    tooltip: 'Back to the auto-matched channel',
+                    handler: 'onXml2ChannelClear'
+                  }
                 }
               }
             ]
-          },
+          }],
           flex: 1,
           minHeight: 160,
           plugins: 'responsive',

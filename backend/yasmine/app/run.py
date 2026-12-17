@@ -30,6 +30,7 @@
 #
 # 2019/10/07 : version 2.0.0 initial commit
 # 2026-09-26, version 4.4.0-beta: ASGSR, Alexey Emanov
+# 2026-12-17, version 4.4.0-beta: ISTI, Xander
 #
 # ****************************************************************************/
 
@@ -99,6 +100,7 @@ class Application(tornado.web.Application, ProcessMixin):
             (r"/api/xml/ie/(?P<db_id>[\d\_]+)?", xml_list.XmlImpExpHandler),
 
             (r"/api/xml/similar-channel/", xml_bldr.XmlSimilarChannelHandler),
+            (r"/api/xml/channels/(?P<xml_id>[\d\_]+)/?", xml_bldr.XmlChannelListHandler),
             (r"/api/xml/node-path/", xml_bldr.XmlNodePathHandler),
 
             (r"/api/xml/validate-strict/job/(?P<job_id>[0-9a-fA-F]+)/",

@@ -1,5 +1,6 @@
 /* ****************************************************************************
 * 2026-09-24, version 4.3.1-beta: ASGSR, Alexey Emanov
+* 2026-12-17, version 4.4.0-beta: ISTI, Xander
 *
 * This file is part of the yasmine editing tool.
 *
@@ -84,7 +85,65 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
     if (!this.isAlive()) {
       return;
     }
-    this.getViewModel().set('xml2Id', record.get('id'));
+    let vm = this.getViewModel();
+    let xmlId = record.get('id');
+    // An auto-match for the previous XML must not land in this one.
+    this.xml2MatchToken = (this.xml2MatchToken || 0) + 1;
+    this.setLoading('xml2Chart', false);
+    vm.set('xml2Id', xmlId);
+    vm.set('xml2ChannelPinned', false);
+    vm.set('xml2NodeInstanceId', null);
+    this.setPlotsUrl('xml2Chart', null);
+    this.setPlotsUrl('xml3Chart', null);
+    this.loadXml2Channels(xmlId).then((loaded) => {
+      if (loaded) {
+        this.loadXml2ChannelResponsePlotIfPossible();
+      }
+    });
+  },
+  // Issue #25: list every channel epoch of the right-hand XML so any of them can be compared.
+  loadXml2Channels: function (xmlId) {
+    let token = this.xml2ChannelsToken = (this.xml2ChannelsToken || 0) + 1;
+    let store = this.getViewModel().getStore('xml2ChannelStore');
+    store.loadData([]);
+    return yasmine.services.NodeService.loadXmlChannels(xmlId).then((rows) => {
+      if (!this.isAlive() || token !== this.xml2ChannelsToken) {
+        return false;
+      }
+      store.loadData((rows || []).map((row) => Object.assign({}, row, {label: this.formatChannelLabel(row)})));
+      return true;
+    });
+  },
+  formatChannelLabel: function (row) {
+    let date = (value) => (value ? String(value).substring(0, 10) : '');
+    let sncl = [row.network, row.station, row.location || '--', row.channel].join('.');
+    let start = date(row.startDate);
+    let end = date(row.endDate);
+    let label = (start || end) ? `${sncl}  ${start || '?'} \u2192 ${end || 'open'}` : sncl;
+    return row.hasResponse ? label : `${label} (no response)`;
+  },
+  onXml2ChannelSelect: function (cmp, record) {
+    if (!this.isAlive() || !record) {
+      return;
+    }
+    let vm = this.getViewModel();
+    // Cancel an auto-match still in flight so it cannot replace the picked channel.
+    this.xml2MatchToken = (this.xml2MatchToken || 0) + 1;
+    vm.set('xml2ChannelPinned', true);
+    vm.set('xml2NodeInstanceId', record.get('id'));
+    this.showXml2Channel(record.get('id'), record.get('hasResponse'));
+  },
+  onXml2ChannelClear: function (field) {
+    if (!this.isAlive()) {
+      return;
+    }
+    let vm = this.getViewModel();
+    vm.set('xml2ChannelPinned', false);
+    vm.set('xml2NodeInstanceId', null);
+    if (field && field.clearValue) {
+      field.clearValue();
+    }
+    this.showXml2Channel(null, false);
     this.loadXml2ChannelResponsePlotIfPossible();
   },
   onXml1NodeSelected: function (item) {
@@ -134,34 +193,54 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
     if (!this.isAlive()) {
       return;
     }
-    let xml2Id = this.getViewModel().get('xml2Id');
+    let vm = this.getViewModel();
+    let xml2Id = vm.get('xml2Id');
     if (!xml2Id) {
       return;
     }
 
-    let xml2NodeInstanceId = this.getViewModel().get('xml1NodeInstanceId');
-    if (!xml2NodeInstanceId) {
+    // A channel the user picked stays until the XML changes or the picker is cleared.
+    let pinnedId = vm.get('xml2ChannelPinned') ? vm.get('xml2NodeInstanceId') : null;
+    if (!pinnedId) {
+      vm.set('xml2ChannelPinned', false);
+    } else {
+      let record = vm.getStore('xml2ChannelStore').getById(pinnedId);
+      this.showXml2Channel(pinnedId, record ? record.get('hasResponse') : true);
       return;
     }
 
+    let xml1NodeInstanceId = vm.get('xml1NodeInstanceId');
+    if (!xml1NodeInstanceId) {
+      return;
+    }
+
+    let token = this.xml2MatchToken = (this.xml2MatchToken || 0) + 1;
     this.setLoading('xml2Chart', true);
-    yasmine.services.NodeService.findSimilarChannel(xml2Id, xml2NodeInstanceId).then((data) => {
-      if (!this.isAlive()) {
+    yasmine.services.NodeService.findSimilarChannel(xml2Id, xml1NodeInstanceId).then((data) => {
+      if (!this.isAlive() || token !== this.xml2MatchToken) {
         return;
       }
       this.setLoading('xml2Chart', false);
-      this.setPlotsUrl('xml2Chart', null);
-      this.getViewModel().set('xml2NodeInstanceId', null);
-      this.getViewModel().set('xml2ChannelTitle', 'N/A');
-      if (data.nodeInstanceId) {
-        this.getViewModel().set('xml2NodeInstanceId', data.nodeInstanceId);
-        this.getViewModel().set('xml2ChannelTitle', this.getViewModel().get('xml1ChannelTitle'));
-      }
-      if (data.nodeInstanceId && data.hasResponse) {
-        this.loadChannelResponsePlot(data.nodeInstanceId, 'xml2Chart');
-        this.loadChannelResponsePlotDifference();
-      }
+      let nodeInstanceId = (data && data.nodeInstanceId) || null;
+      this.getViewModel().set('xml2NodeInstanceId', nodeInstanceId);
+      this.showXml2Channel(nodeInstanceId, !!(data && data.hasResponse));
     });
+  },
+  showXml2Channel: function (nodeInstanceId, hasResponse) {
+    this.setPlotsUrl('xml2Chart', null);
+    this.setPlotsUrl('xml3Chart', null);
+    if (!nodeInstanceId || !hasResponse) {
+      this.plotTokens = this.plotTokens || {};
+      this.plotTokens.xml2Chart = (this.plotTokens.xml2Chart || 0) + 1;
+      this.plotTokens.xml3Chart = (this.plotTokens.xml3Chart || 0) + 1;
+      this.setLoading('xml2Chart', false);
+      this.setLoading('xml3Chart', false);
+      return;
+    }
+    this.loadChannelResponsePlot(nodeInstanceId, 'xml2Chart');
+    if (this.getViewModel().get('xml1NodeInstanceId')) {
+      this.loadChannelResponsePlotDifference();
+    }
   },
   loadChannelResponsePlotDifference: function () {
     this.setLoading('xml3Chart', true);
@@ -169,8 +248,10 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
     let min = this.getViewModel().get('minFrequency');
     let xml1NodeId = this.getViewModel().get('xml1NodeInstanceId');
     let xml2NodeId = this.getViewModel().get('xml2NodeInstanceId');
+    this.plotTokens = this.plotTokens || {};
+    let token = this.plotTokens.xml3Chart = (this.plotTokens.xml3Chart || 0) + 1;
     yasmine.services.ChannelPlotService.loadPlotDifference(xml1NodeId, xml2NodeId, max, min).then((url) => {
-      if (!this.isAlive()) {
+      if (!this.isAlive() || token !== this.plotTokens.xml3Chart) {
         return;
       }
       this.setLoading('xml3Chart', false);
@@ -190,12 +271,20 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
   loadChannelResponsePlot: function (nodeInstanceId, chartCmpName) {
     let max = this.getViewModel().get('maxFrequency');
     let min = this.getViewModel().get('minFrequency');
+    this.plotTokens = this.plotTokens || {};
+    let token = this.plotTokens[chartCmpName] = (this.plotTokens[chartCmpName] || 0) + 1;
     this.setLoading(chartCmpName, true);
     yasmine.services.ChannelPlotService.loadPlot(nodeInstanceId, max, min).then((result) => {
-      if (!this.isAlive()) {
+      // A newer request for this pane owns the loading state and the plot.
+      if (!this.isAlive() || token !== this.plotTokens[chartCmpName]) {
         return;
       }
       this.setLoading(chartCmpName, false);
+      // Drop a plot for a channel that is no longer shown in this pane.
+      let shownId = this.getViewModel().get(`${chartCmpName.replace('Chart', '')}NodeInstanceId`);
+      if (shownId !== nodeInstanceId) {
+        return;
+      }
       this.setPlotsUrl(chartCmpName, result.plot_url);
       this.setPlotsCsv(chartCmpName, result.csv_url);
       yasmine.utils.ResponseRecalculateUtil.applyPlotMaxFrequency(this.getViewModel(), result);
