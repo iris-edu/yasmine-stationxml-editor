@@ -30,6 +30,7 @@
 *
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-26, version 4.4.0-beta: ASGSR, Alexey Emanov
+* 2026/12/16 : Xander - name the network.station in channel step headings (issue #45)
 *
 * ****************************************************************************/
 
@@ -45,6 +46,10 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.WizardCreateChann
     sampleRateNumber: 1,
     multiSampleRate: false,
     stationAttributes: [],
+    // Copied from the wizard model when the panel is created (issue #45);
+    // the panel's view model does not inherit from it.
+    networkCode: null,
+    stationCode: null,
     codePrefix: null,
     orient: null,
     sohMode: false,
@@ -68,6 +73,9 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.WizardCreateChann
 
     hasNextStep: false,
     hasPreviousStep: false,
+    // Set once the user leaves the Location step; later sample rates stop
+    // taking the epoch from earlier ones after that (issue #45).
+    epochStored: false,
     isCompleted: false,
     completionStatusLabel: null
   },
@@ -147,11 +155,23 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.steps.WizardCreateChann
       }
       return count;
     },
-    stepHeadingPrefix: function (get) {
-      if (get('multiSampleRate')) {
-        return 'Sample Rate #' + get('sampleRateNumber') + ' · ';
+    // Say which channel the step belongs to (issue #45), in both the full
+    // wizard and "Add a Channel using a wizard" on an existing station.
+    channelHeadingLabel: function (get) {
+      let codes = [get('networkCode'), get('stationCode')].filter(function (code) {
+        return code != null && code !== '';
+      });
+      if (codes.length === 0) {
+        return 'New channel';
       }
-      return '';
+      return 'New channel for ' + Ext.String.htmlEncode(codes.join('.'));
+    },
+    stepHeadingPrefix: function (get) {
+      let prefix = get('channelHeadingLabel') + ' · ';
+      if (get('multiSampleRate')) {
+        prefix += 'Sample Rate #' + get('sampleRateNumber') + ' · ';
+      }
+      return prefix;
     },
     locationStepHeading: function (get) {
       return get('stepHeadingPrefix') + 'Location / Step ' + get('locationStepNumber') + ' of ' + get('visibleStepCount');

@@ -30,6 +30,7 @@
 #
 # 2019/10/07 : version 2.0.0 initial commit
 # 2026-09-26, version 4.4.0-beta: ASGSR, Alexey Emanov
+# 2026/12/16 : Xander - return the station end_date for channel wizard prefill (issue #45)
 #
 # ****************************************************************************/
 from obspy import UTCDateTime
@@ -59,7 +60,7 @@ def _to_datetime(val):
 
 
 def _wizard_date_str(val):
-    """Format a node start_date for wizard Ext date fields (Y-m-dTH:i:s)."""
+    """Format a node start/end date for wizard Ext date fields (Y-m-dTH:i:s)."""
     if val is None or val == '':
         return ''
     try:
@@ -206,10 +207,12 @@ class WizardService(HandlerMixin, EquipmentMixin):
                 return 0
 
         start_date = ''
+        end_date = ''
         if station_node_id:
             station = self.db.get(XmlNodeInstModel, station_node_id)
             if station is not None:
                 start_date = _wizard_date_str(station.start_date)
+                end_date = _wizard_date_str(station.end_date)
 
         data = {
             'id': station_node_id,
@@ -217,6 +220,7 @@ class WizardService(HandlerMixin, EquipmentMixin):
             XmlNodeAttrEnum.LONGITUDE: _num(attr_by_name.get(XmlNodeAttrEnum.LONGITUDE)),
             XmlNodeAttrEnum.ELEVATION: _num(attr_by_name.get(XmlNodeAttrEnum.ELEVATION)),
             XmlNodeAttrEnum.START_DATE: start_date,
+            XmlNodeAttrEnum.END_DATE: end_date,
             XmlNodeAttrEnum.DEPTH: 0,
             '%s1' % XmlNodeAttrEnum.CODE: '',
             '%s2' % XmlNodeAttrEnum.CODE: '',
