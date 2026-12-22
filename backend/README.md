@@ -12,7 +12,7 @@ If GUI is required to be used, please see `../frontend/README.md` before using b
   - lxml >= 6.1.3
 - **Transitive:** numpy and matplotlib are installed via ObsPy (not pinned directly)
 
-Product releases are versioned as 4.x (see CHANGELOG). The setuptools package name is `YASMINE` with `version='1.0'` in setup.py — this is the internal package version, not the application release.
+Product releases are versioned as 4.x (see CHANGELOG). The setuptools package name is `yasmine-stationxml-editor`. CI sets its version from the release tag when it builds the pip package; a plain checkout reports `1.0`.
 
 ## Using python virtual environment
 
@@ -23,6 +23,20 @@ Product releases are versioned as 4.x (see CHANGELOG). The setuptools package na
 5. Run `pip install -r requirements.txt`
 6. Run `yasmineapp.py syncdb upgrade heads`
 7. Run `yasmineapp.py runserver`
+
+## Using the pip release package
+
+Releases from 4.5.0 on carry `yasmine_stationxml_editor-<version>.tar.gz` (backend plus compiled UI), built by the `package` job in `.github/workflows/yasmine.yml`. GitHub's "Source code (tar.gz)" archive is not pip-installable. See `docs/installation.md` ("With pip").
+
+To build the same file locally (needs Docker for the Sencha build), from the repository root:
+
+```bash
+docker build --target frontend-dist --output type=local,dest=frontend-dist .
+cp -R frontend-dist/static/js/yasmine backend/yasmine/static/js/
+cp -R frontend-dist/templates/. backend/yasmine/templates/
+echo 4.5.0 > backend/VERSION
+cd backend && python -m build --sdist
+```
 
 ## Using Docker
 
