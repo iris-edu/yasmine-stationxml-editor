@@ -1,3 +1,7 @@
+# 2026-12-17, version 4.4.0-beta: ISTI, Xander
+2026/12/17 : 4.4.0-beta
+ - Compare can now compare any two channel epochs (issue #25): a Channel picker under the right-hand XML lists every epoch with its SNCL and dates; the auto-matched channel stays the default, and clearing the picker returns to it
+ - Keep the Compare XML list working after the first plot (the plot-stage helper replaced every store of the Compare ViewModel)
 # 2026-12-14, version 4.4.0-beta: ISTI, Xander
 2026/12/14 : 4.4.0-beta
  - Recalculate Sensitivity in the Edit Response tree now uses the unsaved edits instead of silently recalculating the saved channel (issue #49)
