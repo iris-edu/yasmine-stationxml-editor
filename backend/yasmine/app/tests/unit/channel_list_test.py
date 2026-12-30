@@ -5,7 +5,15 @@ import unittest
 from collections import namedtuple
 from datetime import datetime
 
-from yasmine.app.handlers.xml_bldr import build_channel_list
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+
+from yasmine.app.enums.xml_node import XmlNodeEnum
+from yasmine.app.handlers.xml_bldr import build_channel_list, load_channel_list_attrs
+from yasmine.app.models import (
+    XmlModel, XmlNodeAttrModel, XmlNodeAttrValModel, XmlNodeAttrWidgetModel, XmlNodeInstModel, XmlNodeModel,
+)
+from yasmine.app.models.base import Base
 
 _Channel = namedtuple('_Channel', 'id parent_id start_date end_date')
 
@@ -62,6 +70,57 @@ class ChannelListTest(unittest.TestCase):
         self.assertEqual(result[0]['channel'], '')
         self.assertIsNone(result[0]['startDate'])
         self.assertFalse(result[0]['hasResponse'])
+
+
+class LoadChannelListAttrsTest(unittest.TestCase):
+
+    def setUp(self):
+        engine = create_engine('sqlite://')
+        self.addCleanup(engine.dispose)
+        Base.metadata.create_all(engine)
+        self.db = sessionmaker(bind=engine)()
+        self.addCleanup(self.db.close)
+        self.db.add(XmlNodeAttrWidgetModel(id=1, name='widget'))
+        self.db.add_all([XmlNodeModel(id=x, clazz='node') for x in (XmlNodeEnum.STATION, XmlNodeEnum.CHANNEL)])
+        self.db.add_all([XmlModel(id=x, name='xml') for x in (7, 8)])
+        self.db.flush()
+        self.attr_ids = {}
+        for attr_id, name in enumerate(('code', 'location_code', 'response', 'azimuth'), start=1):
+            self.db.add(XmlNodeAttrModel(id=attr_id, name=name, widget_id=1))
+            self.attr_ids[name] = attr_id
+        self.db.flush()
+        self._node(2, 7, XmlNodeEnum.STATION, code='AAA')
+        self._node(10, 7, XmlNodeEnum.CHANNEL, code='BHZ', location_code='00', response='large', azimuth=90)
+        self._node(11, 7, XmlNodeEnum.CHANNEL, code='LOG', location_code='')
+        self._node(20, 8, XmlNodeEnum.CHANNEL, code='HHZ', location_code='', response='large')
+        self.db.commit()
+        self.statements = []
+        event.listen(engine, 'before_cursor_execute',
+                     lambda conn, cursor, statement, params, context, many:
+                     self.statements.append((statement, params)))
+
+    def _node(self, node_inst_id, xml_id, node_id, **values):
+        self.db.add(XmlNodeInstModel(id=node_inst_id, xml_id=xml_id, node_id=node_id))
+        self.db.flush()
+        for name, value in values.items():
+            attr_val = XmlNodeAttrValModel(node_inst_id=node_inst_id, attr_id=self.attr_ids[name])
+            attr_val.value_obj = value
+            self.db.add(attr_val)
+
+    def test_only_codes_and_response_presence_of_the_xml_channels(self):
+        self.assertCountEqual(load_channel_list_attrs(self.db, 7), [
+            (10, 'code', 'BHZ'),
+            (10, 'location_code', '00'),
+            (10, 'response', None),
+            (11, 'code', 'LOG'),
+            (11, 'location_code', ''),
+        ])
+
+    def test_response_values_are_never_selected(self):
+        load_channel_list_attrs(self.db, 7)
+        response_queries = [sql for sql, params in self.statements if 'response' in params]
+        self.assertEqual(len(response_queries), 1)
+        self.assertNotIn('xml_node_attr_value.value', response_queries[0])
 
 
 if __name__ == '__main__':

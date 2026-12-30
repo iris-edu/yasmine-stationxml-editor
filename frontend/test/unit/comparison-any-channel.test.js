@@ -60,7 +60,7 @@ function setup(options) {
   const yasmine = {
     services: {
       NodeService: {
-        loadXmlChannels: () => Promise.resolve(CHANNELS),
+        loadXmlChannels: options.loadXmlChannels || (() => Promise.resolve(CHANNELS)),
         findSimilarChannel: function (xmlId, nodeId) {
           calls.similar.push([xmlId, nodeId]);
           if (options.deferSimilar) {
@@ -100,6 +100,33 @@ test('selecting an XML lists all its channel epochs and keeps auto-matching', as
   assert.equal(ctx.data.xml2NodeInstanceId, 21);
   assert.deepEqual(ctx.calls.plot, [21]);
   assert.deepEqual(ctx.calls.diff, [[11, 21]]);
+});
+
+test('auto-matching still runs when the channel list fails to load', async () => {
+  const ctx = setup({loadXmlChannels: () => Promise.reject(new Error('HTTP 500'))});
+  ctx.controller.onXml2Select(null, record({id: 7}));
+  await tick();
+  assert.equal(ctx.channelStore.rows().length, 0);
+  assert.deepEqual(ctx.calls.similar, [[7, 11]]);
+  assert.equal(ctx.data.xml2NodeInstanceId, 21);
+  assert.deepEqual(ctx.calls.plot, [21]);
+  assert.deepEqual(ctx.calls.diff, [[11, 21]]);
+});
+
+test('a channel list that fails after another XML was selected is ignored', async () => {
+  let failFirst;
+  const ctx = setup({
+    loadXmlChannels: (xmlId) => (xmlId === 7
+      ? new Promise((resolve, reject) => { failFirst = reject; })
+      : Promise.resolve(CHANNELS))
+  });
+  ctx.controller.onXml2Select(null, record({id: 7}));
+  ctx.controller.onXml2Select(null, record({id: 8}));
+  await tick();
+  failFirst(new Error('HTTP 500'));
+  await tick();
+  assert.deepEqual(ctx.calls.similar, [[8, 11]]);
+  assert.deepEqual(ctx.channelStore.rows().map((x) => x.id), [21, 22, 23]);
 });
 
 test('a picked channel with a different SNCL is compared against the left channel', async () => {

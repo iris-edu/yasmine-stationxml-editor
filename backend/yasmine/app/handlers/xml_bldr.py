@@ -242,6 +242,31 @@ def build_channel_list(channels, parents, attrs):
     return result
 
 
+def load_channel_list_attrs(db, xml_id):
+    """Attributes of every channel of one XML, in the form build_channel_list expects.
+
+    Responses are the largest values in the database and the picker only needs to
+    know that one exists, so their value column is never selected.
+    """
+    def channel_attrs(*columns):
+        return db.query(XmlNodeAttrValModel.node_inst_id, *columns) \
+            .join(XmlNodeAttrModel, XmlNodeAttrValModel.attr_id == XmlNodeAttrModel.id) \
+            .join(XmlNodeInstModel, XmlNodeAttrValModel.node_inst_id == XmlNodeInstModel.id) \
+            .filter(XmlNodeInstModel.xml_id == xml_id) \
+            .filter(XmlNodeInstModel.node_id == XmlNodeEnum.CHANNEL)
+
+    codes = channel_attrs(XmlNodeAttrModel.name, XmlNodeAttrValModel.value) \
+        .filter(XmlNodeAttrModel.name.in_([XmlNodeAttrEnum.CODE, XmlNodeAttrEnum.LOCATION_CODE])) \
+        .all()
+    responses = channel_attrs() \
+        .filter(XmlNodeAttrModel.name == XmlNodeAttrEnum.RESPONSE) \
+        .all()
+    # Same decoding as XmlNodeAttrValModel.value_obj.
+    attrs = [(node_id, name, pickle.loads(raw)) for node_id, name, raw in codes]
+    attrs.extend((node_id, XmlNodeAttrEnum.RESPONSE, None) for node_id, in responses)
+    return attrs
+
+
 class XmlChannelListHandler(AsyncThreadMixin, BaseHandler):
     """GET /api/xml/channels/<xml_id>/ - every channel epoch of an XML, for the Compare picker."""
 
@@ -258,22 +283,7 @@ class XmlChannelListHandler(AsyncThreadMixin, BaseHandler):
             .all()
         channels = [x for x in nodes if x.node_id == XmlNodeEnum.CHANNEL]
         parents = {x.id: (x.code, x.parent_id) for x in nodes if x.node_id != XmlNodeEnum.CHANNEL}
-        rows = self.db.query(XmlNodeAttrValModel.node_inst_id, XmlNodeAttrModel.name, XmlNodeAttrValModel.value) \
-            .join(XmlNodeAttrModel, XmlNodeAttrValModel.attr_id == XmlNodeAttrModel.id) \
-            .join(XmlNodeInstModel, XmlNodeAttrValModel.node_inst_id == XmlNodeInstModel.id) \
-            .filter(XmlNodeInstModel.xml_id == xml_id) \
-            .filter(XmlNodeInstModel.node_id == XmlNodeEnum.CHANNEL) \
-            .filter(XmlNodeAttrModel.name.in_([
-                XmlNodeAttrEnum.CODE, XmlNodeAttrEnum.LOCATION_CODE, XmlNodeAttrEnum.RESPONSE])) \
-            .all()
-        attrs = []
-        for node_id, name, raw in rows:
-            # A response can be large; the picker only needs to know it is there.
-            if name == XmlNodeAttrEnum.RESPONSE:
-                attrs.append((node_id, name, None))
-            else:
-                # Same decoding as XmlNodeAttrValModel.value_obj.
-                attrs.append((node_id, name, pickle.loads(raw)))
+        attrs = load_channel_list_attrs(self.db, xml_id)
         return {'success': True, 'data': build_channel_list(channels, parents, attrs)}
 
 

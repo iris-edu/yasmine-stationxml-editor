@@ -95,13 +95,15 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
     vm.set('xml2NodeInstanceId', null);
     this.setPlotsUrl('xml2Chart', null);
     this.setPlotsUrl('xml3Chart', null);
-    this.loadXml2Channels(xmlId).then((loaded) => {
-      if (loaded) {
+    this.loadXml2Channels(xmlId).then((current) => {
+      if (current) {
         this.loadXml2ChannelResponsePlotIfPossible();
       }
     });
   },
   // Issue #25: list every channel epoch of the right-hand XML so any of them can be compared.
+  // Resolves to true while xmlId is still the selected XML, even when the list failed to load:
+  // auto-matching does not need the list.
   loadXml2Channels: function (xmlId) {
     let token = this.xml2ChannelsToken = (this.xml2ChannelsToken || 0) + 1;
     let store = this.getViewModel().getStore('xml2ChannelStore');
@@ -112,7 +114,7 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonController', {
       }
       store.loadData((rows || []).map((row) => Object.assign({}, row, {label: this.formatChannelLabel(row)})));
       return true;
-    });
+    }, () => this.isAlive() && token === this.xml2ChannelsToken);
   },
   formatChannelLabel: function (row) {
     let date = (value) => (value ? String(value).substring(0, 10) : '');
