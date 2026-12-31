@@ -26,6 +26,9 @@
 * <https://www.gnu.org/licenses/>
 *
 *
+*
+* 2026-12-17, version 4.4.0-beta: ISTI, Xander
+*
 * ****************************************************************************/
 
 
@@ -37,12 +40,13 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonModel', {
     xml2ChartIsLoading: false,
     xml3ChartIsLoading: false,
     xml1ChannelTitle: 'N/A',
-    xml2ChannelTitle: 'N/A',
     xml1NodeInstanceId: null,
     xml2NodeInstanceId: null,
     xml1ChartChannelResponseImageUrl: null,
     xml2ChartChannelResponseImageUrl: null,
     xml2Id: null,
+    // True once the user picked the right-hand channel; auto-matching stops (issue #25).
+    xml2ChannelPinned: false,
     xml3Id: null,
     minFrequency: 0.001,
     maxFrequency: null,
@@ -60,6 +64,19 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonModel', {
         property: 'name',
         direction: 'ASC'
       }],
+    },
+    xml2ChannelStore: {
+      fields: ['id', 'label', 'title', 'network', 'station', 'location', 'channel',
+        'startDate', 'endDate', 'hasResponse'],
+      proxy: 'memory',
+      data: []
+    },
+    // ResponseRecalculateUtil.applyPlotStages falls back to vm.setStores() when this
+    // store is missing, and in ExtJS 6.2 that replaces every store of the ViewModel
+    // (xmlStore, xml2ChannelStore) after the first plot.
+    plotStageStore: {
+      fields: ['number', 'label'],
+      data: []
     }
   },
   formulas: {
@@ -82,11 +99,11 @@ Ext.define('yasmine.view.xml.builder.comparison.ComparisonModel', {
       if (get('xml2ChartIsLoading')) {
         return 'Loading ...';
       }
-      if (!get('xml1NodeInstanceId')) {
-        return 'Please select a channel!'
-      }
       if (!get('xml2NodeInstanceId')) {
-        return 'Cannot find a similar channel.'
+        if (!get('xml1NodeInstanceId')) {
+          return 'Please select a channel!'
+        }
+        return 'Cannot find a similar channel. Pick one from the Channel list.'
       }
       if (!get('xml2ChartChannelResponseImageUrl')) {
         return 'Channel was found, but it doesn\'t have a response.'

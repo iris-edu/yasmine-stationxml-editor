@@ -1,5 +1,6 @@
 /* ****************************************************************************
 * 2026-09-27, version 4.4.0-beta: ASGSR, Alexey Emanov
+* 2026-12-17, version 4.4.0-beta: ISTI, Xander
 *
 * This file is part of the yasmine editing tool.
 *
@@ -95,6 +96,15 @@ Ext.define('yasmine.services.NodeService', {
       }).then((response) => {
         return yasmine.services.NodeService.parseJson(response);
       }).then((result) => result && result.success ? result.data : null);
+    },
+    loadXmlChannels: function (xmlId) {
+      // Every channel epoch of an XML, for the Compare channel picker (issue #25).
+      return Ext.Ajax.request({
+        method: 'GET',
+        url: `/api/xml/channels/${xmlId}/`,
+      }).then((response) => {
+        return yasmine.services.NodeService.parseJson(response);
+      }).then((result) => result && result.success ? result.data : []);
     },
     findNodePath: function (nodeId) {
       return Ext.Ajax.request({

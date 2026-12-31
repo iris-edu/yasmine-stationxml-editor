@@ -30,12 +30,14 @@
 #
 # 2019/10/07 : version 2.0.0 initial commit
 # 2026-09-27, version 4.4.0-beta: ASGSR, Alexey Emanov
+# 2026-12-17, version 4.4.0-beta: ISTI, Xander
 #
 # ****************************************************************************/
 
 
 import json
 import os
+import pickle
 import time
 
 from sqlalchemy import and_
@@ -204,6 +206,85 @@ class XmlSimilarChannelHandler(AsyncThreadMixin, BaseHandler):
             skip_id=channel.id,
         )
         return {'success': True, 'data': {'nodeInstanceId': similar_channel_id, 'hasResponse': has_response}}
+
+
+def _iso_date(value):
+    return value.isoformat() if value is not None else None
+
+
+def build_channel_list(channels, parents, attrs):
+    """Summarise every channel epoch of one XML for the Compare channel picker (issue #25).
+
+    channels: channel node instances (id, parent_id, start_date, end_date).
+    parents: {node id: (code, parent id)} for the stations and networks of the XML.
+    attrs: (node id, attribute name, decoded value) for code and location_code,
+    and (node id, 'response', None) for every channel that has a response.
+    """
+    by_channel = {}
+    for node_id, name, value in attrs:
+        by_channel.setdefault(node_id, {})[name] = value
+    result = []
+    for channel in channels:
+        values = by_channel.get(channel.id, {})
+        station_code, network_id = parents.get(channel.parent_id, (None, None))
+        network_code = parents.get(network_id, (None, None))[0]
+        result.append({
+            'id': channel.id,
+            'network': network_code or '',
+            'station': station_code or '',
+            'location': values.get(XmlNodeAttrEnum.LOCATION_CODE) or '',
+            'channel': values.get(XmlNodeAttrEnum.CODE) or '',
+            'startDate': _iso_date(channel.start_date),
+            'endDate': _iso_date(channel.end_date),
+            'hasResponse': XmlNodeAttrEnum.RESPONSE in values,
+        })
+    result.sort(key=lambda x: (x['network'], x['station'], x['location'], x['channel'], x['startDate'] or ''))
+    return result
+
+
+def load_channel_list_attrs(db, xml_id):
+    """Attributes of every channel of one XML, in the form build_channel_list expects.
+
+    Responses are the largest values in the database and the picker only needs to
+    know that one exists, so their value column is never selected.
+    """
+    def channel_attrs(*columns):
+        return db.query(XmlNodeAttrValModel.node_inst_id, *columns) \
+            .join(XmlNodeAttrModel, XmlNodeAttrValModel.attr_id == XmlNodeAttrModel.id) \
+            .join(XmlNodeInstModel, XmlNodeAttrValModel.node_inst_id == XmlNodeInstModel.id) \
+            .filter(XmlNodeInstModel.xml_id == xml_id) \
+            .filter(XmlNodeInstModel.node_id == XmlNodeEnum.CHANNEL)
+
+    codes = channel_attrs(XmlNodeAttrModel.name, XmlNodeAttrValModel.value) \
+        .filter(XmlNodeAttrModel.name.in_([XmlNodeAttrEnum.CODE, XmlNodeAttrEnum.LOCATION_CODE])) \
+        .all()
+    responses = channel_attrs() \
+        .filter(XmlNodeAttrModel.name == XmlNodeAttrEnum.RESPONSE) \
+        .all()
+    # Same decoding as XmlNodeAttrValModel.value_obj.
+    attrs = [(node_id, name, pickle.loads(raw)) for node_id, name, raw in codes]
+    attrs.extend((node_id, XmlNodeAttrEnum.RESPONSE, None) for node_id, in responses)
+    return attrs
+
+
+class XmlChannelListHandler(AsyncThreadMixin, BaseHandler):
+    """GET /api/xml/channels/<xml_id>/ - every channel epoch of an XML, for the Compare picker."""
+
+    def async_get(self, xml_id, *_, **__):
+        try:
+            xml_id = int(xml_id)
+        except (TypeError, ValueError):
+            return {'success': False, 'message': 'Invalid XML id'}
+        nodes = self.db.query(
+            XmlNodeInstModel.id, XmlNodeInstModel.node_id, XmlNodeInstModel.code,
+            XmlNodeInstModel.parent_id, XmlNodeInstModel.start_date, XmlNodeInstModel.end_date) \
+            .filter(XmlNodeInstModel.xml_id == xml_id) \
+            .filter(XmlNodeInstModel.node_id.in_([XmlNodeEnum.NETWORK, XmlNodeEnum.STATION, XmlNodeEnum.CHANNEL])) \
+            .all()
+        channels = [x for x in nodes if x.node_id == XmlNodeEnum.CHANNEL]
+        parents = {x.id: (x.code, x.parent_id) for x in nodes if x.node_id != XmlNodeEnum.CHANNEL}
+        attrs = load_channel_list_attrs(self.db, xml_id)
+        return {'success': True, 'data': build_channel_list(channels, parents, attrs)}
 
 
 class XmlEpochHandler(AsyncThreadMixin, BaseHandler):
