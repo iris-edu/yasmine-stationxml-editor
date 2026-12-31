@@ -31,6 +31,7 @@
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-28, version 4.4.0-beta: ASGSR, Alexey Emanov
 * 2026-09-29, version 4.4.0-beta: ASGSR, Alexey Emanov
+* 2026-12-14, version 4.4.0-beta: ISTI, Xander
 *
 * ****************************************************************************/
 
@@ -383,7 +384,10 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.ChannelResp
       if (treeView && treeView.getController) {
         let treeCtrl = treeView.getController();
         let store = treeCtrl.lookup('channelresponsetree').getStore();
-        payload.response = treeCtrl.prepareResponse(store.getRoot().data.children);
+        // prepareResponse takes the root node, as the tree editor's own Save does.
+        // Passing root.data.children produced {}, so the backend recalculated the
+        // saved channel and silently ignored unsaved edits (issue #49).
+        payload.response = treeCtrl.prepareResponse(store.getRoot());
       }
     }
 

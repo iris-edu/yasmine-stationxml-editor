@@ -1,4 +1,5 @@
 # 2026-09-20, version 4.2.0-beta: ASGSR, Alexey Emanov
+# 2026/12/16 : Xander - channel wizard prefill returns the station end_date (issue #45)
 # WizardService and XmlService unit coverage without HTTP.
 
 import unittest
@@ -52,6 +53,19 @@ class WizardXmlServiceTest(unittest.TestCase, ProcessMixin):
         missing = wizard.get_channel_info(999999)
         self.assertEqual(missing['latitude'], 0)
         self.assertEqual(missing['start_date'], '')
+        self.assertEqual(info['end_date'], '')
+        self.assertEqual(missing['end_date'], '')
+
+    def test_channel_prefill_carries_station_end_date(self):
+        xml = self._create_xml()
+        wizard = WizardService(self)
+        network_id = wizard.create_network(xml.id, 'XX', '2020-01-01T00:00:00', '2030-12-31T23:59:00')
+        station_id = wizard.create_station(
+            xml.id, 'TST', '2020-06-15T12:30:00', '2028-06-30T00:00:00', network_id, 1.5, 2.5, 10
+        )
+        channel_info = wizard.get_channel_info(station_id)
+        self.assertEqual(channel_info['start_date'], '2020-06-15T12:30:00')
+        self.assertEqual(channel_info['end_date'], '2028-06-30T00:00:00')
 
     def test_node_service_default_network(self):
         xml = self._create_xml()

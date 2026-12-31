@@ -30,6 +30,7 @@
 *
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-26, version 4.4.0-beta: ASGSR, Alexey Emanov
+* 2026/12/16 : Xander - pass network and station codes to the channel step headings (issue #45)
 *
 * ****************************************************************************/
 
@@ -104,6 +105,8 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.WizardCreateChannelView
         content.getViewModel().set('multiSampleRate', count > 1);
         content.getViewModel().set('channelInfo', channelInfo.copy(null));
         content.getViewModel().set('stationAttributes', (stationData && stationData.attributes) ? stationData.attributes : []);
+        content.getViewModel().set('networkCode', this.getParentCode('networkStoredData', 'networkCode'));
+        content.getViewModel().set('stationCode', this.getParentCode('stationStoredData', 'stationCode'));
         content.getController().initComponent();
 
         container.add(content);
@@ -123,6 +126,17 @@ Ext.define('yasmine.view.xml.builder.wizard.channelsteps.WizardCreateChannelView
       if (win && win.updateLayout) {
         win.updateLayout();
       }
+    },
+    // Code typed on an earlier wizard step, else the code of the existing
+    // parent node the wizard was opened on.
+    getParentCode: function (storedDataKey, codeKey) {
+      let storedData = this.getViewModel().get(storedDataKey);
+      for (let attribute of (storedData && storedData.attributes) || []) {
+        if (attribute.get('name') === 'code' && attribute.get('value')) {
+          return attribute.get('value');
+        }
+      }
+      return this.getViewModel().get(codeKey) || null;
     },
     fillStoredData: function () {
       let data = this.getViewModel().get('channelStoredData');
