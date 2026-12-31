@@ -1777,6 +1777,18 @@ body,
   color: $yasmine-danger !important;
 }
 
+.yasmine-response-warning {
+  margin-bottom: $yasmine-space-3;
+  padding: $yasmine-space-3;
+  border-left: 4px solid $yasmine-warning;
+  background: rgba($yasmine-warning, 0.12);
+  line-height: 1.4;
+
+  .x-fa {
+    color: $yasmine-warning;
+  }
+}
+
 @media (max-width: 767px), (max-height: 499px) {
   .x-grid-cell-inner {
     padding-top: 11px;

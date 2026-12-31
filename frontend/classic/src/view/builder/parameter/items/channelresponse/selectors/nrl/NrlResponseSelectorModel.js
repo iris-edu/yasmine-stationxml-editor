@@ -50,6 +50,7 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.nrlselector
     channelResponseImageUrl: null,
     channelResponseCsvUrl: null,
     channelResponseText: null,
+    channelResponseWarningHtml: null,
 
     wizardMode: false,
     responseTree: null,

@@ -308,6 +308,10 @@ class BaseHelper:
     def get_channel_response_obj(self, sensor_keys, datalogger_keys):
         raise NotImplementedError('Subclass needs to implement this method')
 
+    def get_channel_response_with_warnings(self, sensor_keys, datalogger_keys):
+        """Channel response and the messages the user should see about it."""
+        return self.get_channel_response_obj(sensor_keys, datalogger_keys), []
+
     def _load_library(self):
         raise NotImplementedError('Subclass needs to implement this method')
 
@@ -345,8 +349,10 @@ class BaseHelper:
         except Exception as err:
             return {'success': False, 'message': f'Cannot build channel response.<br> {err}'}
         resp = None
+        warnings = []
         try:
-            resp = self.get_channel_response_obj(sensor_keys, datalogger_keys)
+            resp, warnings = self.get_channel_response_with_warnings(
+                sensor_keys, datalogger_keys)
             min_fq = float(min_fq) if min_fq else None
             max_fq = float(max_fq) if max_fq else None
             plot_file_name = self.generate_channel_response_plot(
@@ -367,6 +373,7 @@ class BaseHelper:
                 'text': response_str,
                 'message': format_plot_failure(err, resp),
                 'plot_failed': True,
+                'warnings': warnings,
             }
 
         return {
@@ -376,6 +383,7 @@ class BaseHelper:
             'csv_url': csv_url,
             'max_frequency': plot_max_frequency(resp, max_fq, min_fq),
             'stages': response_plot_stages(resp),
+            'warnings': warnings,
         }
 
     def _save_keys_files(self, sensors, dataloggers):
