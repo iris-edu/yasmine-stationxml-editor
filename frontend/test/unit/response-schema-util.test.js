@@ -41,3 +41,40 @@ test('defaultScalarValue uses enum and numeric defaults', () => {
   assert.equal(util.defaultScalarValue('Output'), 'VEL');
   assert.equal(util.defaultScalarValue('Unknown'), '');
 });
+
+// 2026/12/14 : Xander - pole/zero Real and Imaginary errors are paired (issue #41)
+function treeNode(key, schemaType, children) {
+  let node = {
+    data: {key: key, schemaType: schemaType},
+    childNodes: children || [],
+    parentNode: null,
+    get: function (name) {
+      return this.data[name];
+    }
+  };
+  node.childNodes.forEach(function (child) {
+    child.parentNode = node;
+  });
+  return node;
+}
+
+test('pairedErrorNode pairs Real and Imaginary errors of a pole or zero', () => {
+  let real = treeNode('Real', 'FloatNoUnit');
+  let imaginary = treeNode('Imaginary', 'FloatNoUnit');
+  treeNode('Zero', 'PoleZero', [real, imaginary]);
+
+  assert.equal(util.pairedErrorNode(real, 'plusError'), imaginary);
+  assert.equal(util.pairedErrorNode(imaginary, 'minusError'), real);
+  assert.equal(util.pairedErrorNode(real, 'measurementMethod'), null);
+});
+
+test('pairedErrorNode ignores errors outside a pole or zero', () => {
+  let value = treeNode('Value', 'Double');
+  treeNode('StageGain', 'Gain', [value, treeNode('Frequency', 'Double')]);
+  let lonelyReal = treeNode('Real', 'FloatNoUnit');
+  treeNode('Pole', 'PoleZero', [lonelyReal]);
+
+  assert.equal(util.pairedErrorNode(value, 'plusError'), null);
+  assert.equal(util.pairedErrorNode(lonelyReal, 'plusError'), null);
+  assert.equal(util.pairedErrorNode(null, 'plusError'), null);
+});

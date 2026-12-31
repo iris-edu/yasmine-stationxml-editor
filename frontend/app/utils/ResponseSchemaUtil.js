@@ -1,5 +1,6 @@
 /* ****************************************************************************
 * 2026-09-20, version 4.2.0-beta: ASGSR, Alexey Emanov
+* 2026/12/14 : Xander - pair pole/zero Real and Imaginary errors (issue #41)
 *
 * StationXML 1.2 Response descriptor cache and tree helpers.
 *
@@ -306,5 +307,29 @@ Ext.define('yasmine.utils.ResponseSchemaUtil', {
   attributeDefinition: function (node, name) {
     let definition = this.definitionForNode(node);
     return definition && definition.attributes ? definition.attributes[name] : null;
+  },
+
+  /*
+   * ObsPy stores one plusError and one minusError per pole or zero (a complex number),
+   * so the errors on its Real and Imaginary parts are saved and reloaded as a pair:
+   * an error left on one part comes back on both after Save (issue #41).
+   */
+  PAIRED_ERROR_ATTRIBUTES: ['plusError', 'minusError'],
+
+  pairedErrorNode: function (node, attributeName) {
+    if (!node || !node.parentNode || this.PAIRED_ERROR_ATTRIBUTES.indexOf(attributeName) < 0) {
+      return null;
+    }
+    if (node.parentNode.get('schemaType') !== 'PoleZero') {
+      return null;
+    }
+    let key = this.getLocalName(node.get('key'));
+    let pairedKey = key === 'Real' ? 'Imaginary' : (key === 'Imaginary' ? 'Real' : null);
+    if (!pairedKey) {
+      return null;
+    }
+    return Ext.Array.findBy(node.parentNode.childNodes || [], (child) => {
+      return child !== node && this.getLocalName(child.get('key')) === pairedKey;
+    }) || null;
   }
 });

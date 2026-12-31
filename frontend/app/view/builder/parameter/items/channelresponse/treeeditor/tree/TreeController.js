@@ -30,6 +30,7 @@
 *
 * 2019/10/07 : version 2.0.0 initial commit
 * 2026-09-20, version 4.2.0-beta: ASGSR, Alexey Emanov
+* 2026/12/14 : Xander - pair pole/zero Real and Imaginary errors (issue #41)
 *
 * ****************************************************************************/
 
@@ -176,40 +177,89 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.treeeditor.
   },
   onAttributeUpdated: function (attributes) {
     let selectedNode = this.getSelectedRecord();
-    let nodeData = selectedNode.data;
     let newAttr = {};
     attributes.forEach(x => {
       newAttr[x.name] = x.value;
     });
+    this.setNodeAttributes(selectedNode, newAttr);
+    this.addPairedErrors(selectedNode, newAttr);
+  },
+  onAttributeDeleted: function (record) {
+    let selectedNode = this.getSelectedRecord();
+    let name = record.get('name');
+    let attr = this.getNodeAttributes(selectedNode);
+    if (attr) {
+      delete attr[name];
+    }
+    this.removePairedError(selectedNode, name);
+  },
+  setNodeAttributes: function (node, attributes) {
+    let nodeData = node.data;
 
     if (!nodeData[nodeData.key]) {
       nodeData[nodeData.key] = {};
     }
 
     if (nodeData[nodeData.key]['attributes']) {
-      nodeData[nodeData.key]['attributes'] = newAttr;
+      nodeData[nodeData.key]['attributes'] = attributes;
       return;
     }
 
-    if (yasmine.utils.XmlNodeUtil.isPlainValue(selectedNode)) {
+    if (yasmine.utils.XmlNodeUtil.isPlainValue(node)) {
       let value = nodeData[nodeData.key];
       nodeData[nodeData.key] = {
         children: [value],
-        attributes: newAttr
+        attributes: attributes
       };
       return;
     }
 
-    nodeData[nodeData.key]['attributes'] = newAttr;
+    nodeData[nodeData.key]['attributes'] = attributes;
   },
-  onAttributeDeleted: function (record) {
-    let selectedNode = this.getSelectedRecord();
-    let nodeData = selectedNode.data;
-    let nodeValue = nodeData[nodeData.key];
-    let attr = nodeValue && nodeValue['attributes'];
-    if (attr) {
-      delete attr[record.get('name')];
+  getNodeAttributes: function (node) {
+    let nodeValue = node.data[node.data.key];
+    return nodeValue && Ext.isObject(nodeValue) ? nodeValue['attributes'] || null : null;
+  },
+  /*
+   * ObsPy keeps one plusError/minusError per pole or zero, so an error removed from only
+   * Real or only Imaginary comes back on both after Save (issue #41). Keep them paired.
+   */
+  addPairedErrors: function (node, attributes) {
+    let added = [];
+    Ext.Array.each(yasmine.utils.ResponseSchemaUtil.PAIRED_ERROR_ATTRIBUTES, function (name) {
+      if (!attributes.hasOwnProperty(name)) {
+        return;
+      }
+      let pairedNode = yasmine.utils.ResponseSchemaUtil.pairedErrorNode(node, name);
+      if (!pairedNode) {
+        return;
+      }
+      let pairedAttributes = Ext.apply({}, this.getNodeAttributes(pairedNode));
+      if (pairedAttributes.hasOwnProperty(name)) {
+        return;
+      }
+      pairedAttributes[name] = '0.0';
+      this.setNodeAttributes(pairedNode, pairedAttributes);
+      added.push(name);
+    }, this);
+    this.notifyPairedErrors(node, added, 'Also added', 'with value 0.0 to');
+  },
+  removePairedError: function (node, name) {
+    let pairedNode = yasmine.utils.ResponseSchemaUtil.pairedErrorNode(node, name);
+    let pairedAttributes = pairedNode && this.getNodeAttributes(pairedNode);
+    if (!pairedAttributes || !pairedAttributes.hasOwnProperty(name)) {
+      return;
     }
+    delete pairedAttributes[name];
+    this.notifyPairedErrors(node, [name], 'Also removed', 'from');
+  },
+  notifyPairedErrors: function (node, names, verb, preposition) {
+    if (!names.length) {
+      return;
+    }
+    let pairedNode = yasmine.utils.ResponseSchemaUtil.pairedErrorNode(node, names[0]);
+    Ext.toast(`${verb} ${Ext.htmlEncode(names.join(' and '))} ${preposition} ` +
+      `${Ext.htmlEncode(pairedNode.get('key'))}: a pole or zero has one error for Real and Imaginary.`);
   },
   onNodeValueUpdated: function (record) {
     let selectedNode = this.getSelectedRecord();
