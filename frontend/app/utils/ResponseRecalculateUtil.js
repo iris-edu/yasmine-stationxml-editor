@@ -306,6 +306,19 @@ Ext.define('yasmine.utils.ResponseRecalculateUtil', {
     }
   },
 
+  /**
+   * Banner HTML for backend response warnings, or null when there are none.
+   */
+  responseWarningHtml: function (warnings) {
+    if (!Ext.isArray(warnings) || !warnings.length) {
+      return null;
+    }
+    return warnings.map(function (warning) {
+      return '<div><i class="x-fa fa-exclamation-triangle"></i> ' +
+        Ext.htmlEncode(String(warning)) + '</div>';
+    }).join('');
+  },
+
   applyRecalculateResult: function (vm, result) {
     vm.set('channelResponseText', result.text);
     vm.set('channelResponseImageUrl', result.plot_url);

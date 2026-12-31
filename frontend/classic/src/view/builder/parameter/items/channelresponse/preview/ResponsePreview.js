@@ -58,6 +58,15 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.preview.Res
   },
   items: [
     {
+      xtype: 'component',
+      cls: 'yasmine-response-warning',
+      hidden: true,
+      bind: {
+        hidden: '{!channelResponseWarningHtml}',
+        html: '{channelResponseWarningHtml}'
+      }
+    },
+    {
       xtype: 'container',
       // 44px matches .x-segmented-button height in all.scss (was 32 and too short).
       height: 44,

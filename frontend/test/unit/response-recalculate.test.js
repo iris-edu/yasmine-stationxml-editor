@@ -334,3 +334,11 @@ test('promptRecalculateSensitivityWithReview cancel path does not apply', () => 
   assert.equal(created.length, 1);
   assert.equal(applied.length, 0);
 });
+
+test('responseWarningHtml lists and escapes warnings, and is null without any', () => {
+  assert.equal(util.responseWarningHtml(undefined), null);
+  assert.equal(util.responseWarningHtml([]), null);
+  const html = util.responseWarningHtml(['A0 is <b>wrong</b>', 'second']);
+  assert.ok(html.includes('A0 is &lt;b&gt;wrong&lt;/b&gt;'));
+  assert.equal(html.match(/<div>/g).length, 2);
+});

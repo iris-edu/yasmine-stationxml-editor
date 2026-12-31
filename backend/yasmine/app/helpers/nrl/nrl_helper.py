@@ -64,6 +64,7 @@ from yasmine.app.settings import (
     NRL_URL,
 )
 from yasmine.app.utils.date import get_utcnow_naive
+from yasmine.app.utils.response_normalization import stage_normalization_warnings
 from yasmine.app.utils.zip_safe import UnsafeZipError, safe_extractall
 
 
@@ -447,6 +448,9 @@ class NrlHelper(BaseHelper):
         return Equipment(manufacturer=datalogger_keys[0], model=', '.join(datalogger_keys[1: -1]), description=path[0])
 
     def get_channel_response_obj(self, sensor_keys, datalogger_keys):
+        return self.get_channel_response_with_warnings(sensor_keys, datalogger_keys)[0]
+
+    def get_channel_response_with_warnings(self, sensor_keys, datalogger_keys):
         sensor_resp, sensor_resp_type = self.nrl._get_response('sensors', keys=sensor_keys)
         datalogger_resp, datalogger_resp_type = self.nrl._get_response(
             'dataloggers', keys=datalogger_keys
@@ -459,11 +463,20 @@ class NrlHelper(BaseHelper):
         # Always recompute stage-0 after the cascade. A complete-looking unit
         # pair can still carry the pre-cascade sensitivity.
         combined = _normalize_response_units(combined)
+        warnings = []
         try:
             self._recalculate_sensitivity(combined)
         except Exception as err:
             self.logger.error('NRL sensitivity was not recalculated: %s', err)
-        return combined
+            warnings.append(
+                'The overall sensitivity could not be recalculated and may be wrong: %s' % err
+            )
+        warnings.extend(stage_normalization_warnings(combined))
+        for warning in warnings:
+            self.logger.warning(
+                'NRL %s + %s: %s', sensor_keys, datalogger_keys, warning
+            )
+        return combined, warnings
 
     def _recalculate_sensitivity(self, response):
         from yasmine.app.utils.response_sensitivity import recalculate_response_sensitivity

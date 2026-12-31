@@ -185,6 +185,7 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.nrlselector
   showResponse: function (node, device, keysProperty) {
     this.getViewModel().set(`${device}Preview`, null);
     this.getViewModel().set('channelResponseText', null);
+    this.getViewModel().set('channelResponseWarningHtml', null);
     this.getViewModel().set('channelResponseImageUrl', null);
     this.getViewModel().set('channelResponseCsvUrl', null);
     this.getViewModel().set('responseTree', null);
@@ -253,6 +254,10 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.nrlselector
         yasmine.utils.ResponseRecalculateUtil.setPlotLoading(that.getView(), false);
         let result = JSON.parse(response.responseText);
         that.getViewModel().set('channelResponseText', result.text);
+        that.getViewModel().set(
+          'channelResponseWarningHtml',
+          yasmine.utils.ResponseRecalculateUtil.responseWarningHtml(result.warnings)
+        );
         Ext.ux.Mediator.fireEvent('parameterEditorController-canSaveButton', true);
         that.getViewModel().set('channelResponseImageUrl', result.plot_url || null);
         that.getViewModel().set('channelResponseCsvUrl', result.csv_url || null);
