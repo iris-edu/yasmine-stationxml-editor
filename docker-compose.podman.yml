@@ -1,0 +1,16 @@
+# Overrides for rootless Podman, used together with docker-compose.yml:
+#   podman-compose -f docker-compose.yml -f docker-compose.podman.yml up
+#
+# The frontend runs as "sencha" (UID 1000 by default) and writes to the
+# bind-mounted repository, so it must keep the host user's UID (keep-id).
+# The backend runs as root and listens on port 80, so it keeps the default
+# rootless mapping (container root = host user).
+# In a pod, keep-id is ignored, so the services run outside one.
+# Docker does not read this file.
+
+x-podman:
+    in_pod: false
+
+services:
+    yasmine-frontend:
+        userns_mode: keep-id

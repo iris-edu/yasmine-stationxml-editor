@@ -6,7 +6,7 @@ import os
 import re
 
 MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
-MAX_ZIP_ENTRIES = 10000
+MAX_ZIP_ENTRIES = 100000
 COPY_CHUNK = 64 * 1024
 
 _DRIVE_OR_UNC = re.compile(r'^([A-Za-z]:|/|//)')

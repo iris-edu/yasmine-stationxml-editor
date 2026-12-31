@@ -1,3 +1,6 @@
+# 2026-12-14, version 4.4.0-beta: ISTI, Xander
+2026/12/14 : 4.4.0-beta
+ - Recalculate Sensitivity in the Edit Response tree now uses the unsaved edits instead of silently recalculating the saved channel (issue #49)
 # 2026-12-11, version 4.4.0-beta: ASGSR, Alexey Emanov
 2026/12/11 : 4.4.0-beta
  - Do not show the Errors tip when opening New Library with an empty name (issue #17); Update stays disabled until a name is entered

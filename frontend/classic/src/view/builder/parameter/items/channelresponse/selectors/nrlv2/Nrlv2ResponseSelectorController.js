@@ -1137,7 +1137,7 @@ Ext.define('yasmine.view.xml.builder.parameter.items.channelresponse.nrlv2.Nrlv2
       method: 'GET',
       params: params,
       url: '/api/nrlv2/channel/response/preview/',
-      timeout: 120000,
+      timeout: 300000,
       success: function (response, options) {
         yasmine.utils.ResponseRecalculateUtil.setPlotLoading(that.getView(), false);
         let result = JSON.parse(response.responseText);
