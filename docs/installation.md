@@ -22,7 +22,7 @@ To install Yasmine, clone the application's repository:
   - lxml >= 6.1.3
 - **Transitive:** numpy and matplotlib are installed via ObsPy (not pinned directly)
 
-Product releases are versioned as 4.x (see CHANGELOG). The setuptools package name is `YASMINE` with `version='1.0'` in setup.py — this is the internal package version, not the application release.
+Product releases are versioned as 4.x (see CHANGELOG). The setuptools package name is `yasmine-stationxml-editor`. CI sets its version from the release tag when it builds the pip package; a plain checkout reports `1.0`.
 
 ### Running Yasmine
 
@@ -85,6 +85,20 @@ For the full GUI in development mode, build or watch the frontend separately —
 | Docker Compose (recommended) | <http://localhost:1841> | Frontend + backend |
 | Backend only (`runserver`) | <http://localhost> | API and static assets after `sencha app build` |
 | Frontend dev (`sencha app watch`) | <http://localhost:1841> | See frontend README |
+
+#### With pip (release package)
+
+From release 4.5.0 on, every [GitHub Release](https://github.com/iris-edu/yasmine-stationxml-editor/releases) carries a pip-installable package named `yasmine_stationxml_editor-<version>.tar.gz`. It contains the backend and the compiled UI. Download that file, **not** "Source code (tar.gz)": GitHub's source archive cannot be installed with pip.
+
+```bash
+ python -m venv yasmine-env
+ source yasmine-env/bin/activate
+ pip install yasmine_stationxml_editor-<version>.tar.gz
+ yasmineapp.py syncdb upgrade heads
+ yasmineapp.py runserver --port 8801
+```
+
+Then visit <http://localhost:8801>. The database, logs and NRL/IAL libraries are kept in a `data` folder inside the virtual environment (`yasmine-env/lib/python3.x/data`), so keep the environment to keep your data.
 
 ### NRL Offline library sync
 

@@ -113,6 +113,8 @@ To build the same image from source, run `docker build -t yasmine .` in the repo
 
 For Python-based installation, see [`backend/README.md`](backend/README.md).
 
+To install with pip, download `yasmine_stationxml_editor-<version>.tar.gz` from a [release](https://github.com/iris-edu/yasmine-stationxml-editor/releases) (4.5.0 and later; not the "Source code" archive) and run `pip install` on it. See [`docs/installation.md`](docs/installation.md).
+
 If you are running on an Apple M1 machine, uncomment the lines indicating the target platform in the `docker-compose.yml` file.
 
 On Linux, the frontend container writes to the repository folder, so its user must have the same UID/GID as you. The default is 1000, the usual first user. If `id -u` prints something else, build with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose build`.

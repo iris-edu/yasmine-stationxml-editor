@@ -27,3 +27,5 @@ Gemfile.lock
 docs/SCRATCH
 SCRATCH
 .bundle/
+# Compiled UI exported by: docker build --target frontend-dist (pip package build)
+/frontend-dist/

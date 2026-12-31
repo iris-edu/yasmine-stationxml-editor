@@ -28,6 +28,7 @@
 #
 #
 # 2026/12/10 : Xander - single self-contained image (UI + API + SQLite)
+# 2026/12/16 : Xander - frontend-dist stage exports the compiled UI for the pip package
 #
 # ****************************************************************************/
 
@@ -81,6 +82,14 @@ RUN app=/code/backend/yasmine/static/js/yasmine/classic/app.js && \
       echo "var commitRevision=\"${COMMIT_SHA}\";"; \
       cat "$app"; } > /tmp/app.js && \
     mv /tmp/app.js "$app"
+
+# Only the compiled UI and the templates Sencha rewrites, for CI to export with
+#   docker build --target frontend-dist --output type=local,dest=<dir> .
+# and put into the pip package (see the "package" job in .github/workflows/yasmine.yml).
+# The final image does not use this stage.
+FROM scratch AS frontend-dist
+COPY --from=frontend /code/backend/yasmine/static/js/yasmine /static/js/yasmine
+COPY --from=frontend /code/backend/yasmine/templates /templates
 
 # ---------------------------------------------------------------------------
 # Stage 2: install Python dependencies (gcc stays out of the final image).
